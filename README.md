@@ -13,6 +13,9 @@ Un modèle macro des devises : quand un chiffre économique surprend, une devise
 Rémanence mesure chaque surprise, la rend comparable aux autres, la fait diminuer avec le temps et en tire
 un score quotidien pour huit devises et 28 paires. Tout est affiché dans une application locale en français.
 
+**[Essayez la démo en ligne](https://nolanelgaouzi.github.io/modele-macro/)**, sans rien installer. Elle n'utilise qu'une partie des données ; la version
+complète s'installe sur votre ordinateur.
+
 Devises : dollar américain, euro, livre, yen, franc suisse, dollars canadien, australien et néo-zélandais.
 
 ![Tableau de bord : score des huit devises et classement des paires](docs/images/tableau-de-bord.jpg)
@@ -64,6 +67,8 @@ Aucune clé n'est nécessaire.
 | Rendement par an | -0,5 % | -2,3 % |
 | Sharpe | 0,00 | -0,27 |
 | Sharpe du portage simple | 0,24 | 0,57 |
+| Perte du 15 janvier 2015 (abandon du cours plancher suisse) | -18,8 % | – |
+| Versions au hasard aussi bonnes ou meilleures | 26 % | 57 % |
 
 La réaction du jour même est pourtant nette pour l'inflation et l'emploi. Mais elle est déjà faite quand
 on peut agir : du lendemain à la cinquième séance, il ne reste rien de mesurable. Rémanence sert à lire la situation macro
@@ -165,6 +170,9 @@ leurs organismes ([donnees/SOURCES.md](donnees/SOURCES.md)), ni la police
 fades. It measures each surprise, makes it comparable with the others, lets it decay, and turns the total into a daily
 score for eight currencies and 28 pairs.** It runs as a local app on your computer. The interface is in French.
 
+**[Try the online demo](https://nolanelgaouzi.github.io/modele-macro/)**, with nothing to install. It uses only part of the data; the full version installs
+on your computer.
+
 ![Dashboard: score of the eight currencies and ranking of the pairs](docs/images/tableau-de-bord.jpg)
 
 | Simulator | Backtest |
@@ -195,6 +203,8 @@ The first start downloads part of the data from the official providers. Allow tw
 | Return per year | -0.5% | -2.3% |
 | Sharpe | 0.00 | -0.27 |
 | Sharpe of simple carry | 0.24 | 0.57 |
+| Loss on 15 January 2015 (Swiss franc floor abandoned) | -18.8% | – |
+| Random versions doing as well or better | 26% | 57% |
 
 The same-day reaction to inflation and jobs surprises is clear, but it is over by the time you can trade. Rémanence
 helps read the macro picture, it does not give trading signals. The settings were fixed before the first backtest and

@@ -20,6 +20,7 @@ body {
 a { color: inherit; }
 button, select, input { font: inherit; font-stretch: inherit; color: inherit; }
 :focus-visible { outline: 2px solid var(--plus-vif); outline-offset: 2px; border-radius: 2px; }
+main:focus-visible { outline: none; } /* le contour suit les boutons et les liens, pas la page entière */
 .evitement { position: absolute; left: -999px; }
 .evitement:focus { left: 8px; top: 8px; z-index: 20; background: var(--plan-2); padding: 6px 10px; }
 

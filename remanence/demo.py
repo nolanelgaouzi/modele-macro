@@ -25,6 +25,8 @@ HABILLAGE = RACINE / "demo"  # ce qui n'existe que dans la démo : styles et ima
 TITRE = "Rémanence : comment huit devises réagissent aux surprises économiques"
 DESCRIPTION = ("Démo gratuite, dans le navigateur : scores par devise, réactions passées des marchés, simulateur "
                "et test honnête sur le passé.")
+RESULTATS = ["Rendement par an", "Sharpe", "Sharpe du portage simple",
+             "Perte du 15 janvier 2015 (abandon du cours plancher suisse)", "Versions au hasard aussi bonnes ou meilleures"]
 MOIS = "janvier février mars avril mai juin juillet août septembre octobre novembre décembre".split()
 
 # Tout ce que les fichiers de données ont le droit de contenir. Une clé nouvelle bloque la publication :
@@ -69,8 +71,8 @@ def resultats_publies(texte: str | None = None) -> dict:
         raise ValueError("README.md : les résultats de la version complète sont introuvables")
     lignes = [[c.strip() for c in x.strip().strip("|").split("|")] for x in m["table"].splitlines()]
     corps = {x[0]: x[1:] for x in lignes[2:]}
-    if list(corps) != ["Rendement par an", "Sharpe", "Sharpe du portage simple"] or len(lignes[0]) != 3 or not all(
-            re.fullmatch(r"-?\d+,\d+( %)?", v) for x in corps.values() for v in x):
+    if list(corps) != RESULTATS or any(len(x) != 3 for x in lignes) or not all(
+            re.fullmatch(r"-?\d+(,\d+)?( %)?|–", v) for x in corps.values() for v in x):
         raise ValueError("README.md : le tableau des résultats a changé de forme")
     return {"phrase": m["phrase"], "date": m["date"], "periodes": lignes[0][1:],
             "lignes": [[k, *(v.replace("-", "−").replace(" %", "\u00a0%") for v in x)] for k, x in corps.items()]}

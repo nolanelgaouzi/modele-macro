@@ -8,6 +8,7 @@
 .etroit { display: none; }
 @media (max-width: 640px) {
   .etroit { display: block; margin-top: 10px; }
+  .publies th.n { white-space: normal; width: 27%; vertical-align: bottom; }
   /* Un reflet au bord d'un tableau signale qu'il se fait défiler. */
   .defile {
     background:

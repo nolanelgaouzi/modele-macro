@@ -6,6 +6,7 @@ import json
 import re
 import shutil
 import socket
+from datetime import date
 
 import pytest
 
@@ -168,6 +169,35 @@ def test_les_resultats_publies_sont_ceux_du_readme(site):
         demo.resultats_publies("# Rémanence\n")
     with pytest.raises(ValueError, match="changé de forme"):
         demo.resultats_publies(readme.replace("| Sharpe |", "| Autre |"))
+
+
+def test_les_resultats_du_readme_sont_ceux_de_la_version_complete():
+    """Français et anglais identiques, et égaux à l'application complète tant que ses données sont à la même date."""
+    readme = (RACINE / "README.md").read_text(encoding="utf-8")
+    p = demo.resultats_publies(readme)
+    publies = [[v.replace("−", "-").replace("\u00a0", " ") for v in x[1:]] for x in p["lignes"]]
+    anglais = re.search(r"\| Return per year.*?\n\n", readme, re.S)[0].strip().splitlines()
+    assert [[v.strip().replace(".", ",").replace("%", " %") for v in x.strip("| ").split("|")[1:]] for x in anglais] == publies
+    if not (SORTIE_APP / "essai.js").exists():
+        pytest.skip("pas de copie complète sur cette machine")
+    lire = lambda nom: demo._lire(SORTIE_APP.parent, nom)
+    if demo._en_francais(lire("reglages")["calculeAu"]) != p["date"]:
+        pytest.skip("la copie complète est plus récente que les résultats publiés")
+    e, periodes = lire("essai"), ("developpement", "verification")
+    chiffre = lambda x, n: f"{x:.{n}f}".replace(".", ",")
+    sans_signe = lambda t: re.sub(r"^-(?=0,0+$)", "", t)
+    choc = e["net"]["macro"][e["jours"].index((date(2015, 1, 15) - date(1970, 1, 1)).days)]
+    assert choc == min(e["net"]["macro"])
+    assert publies == [[chiffre(100 * e["mesures"]["macro"][z]["rendement"], 1) + " %" for z in periodes],
+                       [sans_signe(chiffre(e["mesures"]["macro"][z]["sharpe"], 2)) for z in periodes],
+                       [chiffre(e["mesures"]["portage"][z]["sharpe"], 2) for z in periodes],
+                       [chiffre(choc / 100, 1) + " %", "–"],
+                       [chiffre(100 * e["hasard"][z]["proportion"], 0) + " %" for z in periodes]]
+
+
+def test_le_lien_de_la_demo_est_dans_les_deux_langues():
+    francais, anglais = (RACINE / "README.md").read_text(encoding="utf-8").split("## English")
+    assert demo.ADRESSE in francais.split("### ")[0] and demo.ADRESSE in anglais.split("### ")[0]
 
 
 def test_le_bandeau_les_mentions_et_l_apercu(site):
