@@ -20,6 +20,8 @@
     if (manque) zone.insertBefore(manque, zone.firstChild);
   }
   window.addEventListener("hashchange", aller);
+  /* « Aller au contenu » ne change pas l'adresse : elle désigne l'écran ouvert, qui doit rester en place. */
+  document.querySelector(".evitement").addEventListener("click", function (ev) { ev.preventDefault(); zone.focus({ preventScroll: true }); });
 
   var etat = document.getElementById("etat"), texte = O.h("span", { class: "detail" }, "Données du " + O.jour(O.iso(R.calculeAu)) + ", derniers cours le " + O.jourCourt(O.iso(R.dernierPrix)));
   function dire(t) { texte.textContent = texte.title = t; }

@@ -25,6 +25,8 @@ HABILLAGE = RACINE / "demo"  # ce qui n'existe que dans la démo : styles et ima
 TITRE = "Rémanence : comment huit devises réagissent aux surprises économiques"
 DESCRIPTION = ("Démo gratuite, dans le navigateur : scores par devise, réactions passées des marchés, simulateur "
                "et test honnête sur le passé.")
+# Dans la page dès l'ouverture ; l'application le retire en affichant son premier écran.
+ATTENTE = '<p class="attente" role="status">Chargement des données…</p>'
 RESULTATS = ["Rendement par an", "Sharpe", "Sharpe du portage simple",
              "Perte du 15 janvier 2015 (abandon du cours plancher suisse)", "Versions au hasard aussi bonnes ou meilleures"]
 MOIS = "janvier février mars avril mai juin juillet août septembre octobre novembre décembre".split()
@@ -114,7 +116,7 @@ def page(f: dict) -> str:
             ("<title>Rémanence</title>", tete),
             ('<link rel="stylesheet" href="css/style.css">', '<link rel="stylesheet" href="css/style.css">\n<link rel="stylesheet" href="css/demo.css">'),
             ('<header class="entete">', bandeau + '\n<header class="entete">'),
-            ("</main>", "</main>\n" + pied),
+            ('<main id="contenu" tabindex="-1"></main>', f'<main id="contenu" tabindex="-1">{ATTENTE}</main>\n{pied}'),
             ('<script src="donnees/reglages.js"></script>', '<script src="donnees/demo.js"></script>\n<script src="donnees/reglages.js"></script>')):
         if t.count(repere) != 1:
             raise ValueError(f"application/index.html : repère introuvable, {repere}")

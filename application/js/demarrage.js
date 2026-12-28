@@ -4,13 +4,13 @@
   var FICHIERS = ["reglages", "scores", "evenements", "reactions", "prix", "essai", "controle"];
   var SCRIPTS = ["calculs", "outils", "graphes", "page_tableau", "page_carte", "page_reactions", "page_paire", "page_simulateur", "page_essai", "page_methode", "application"];
   var D = window.DONNEES || {}, demo = document.documentElement.hasAttribute("data-demo");
+  var zone = document.getElementById("contenu");
   if (demo) FICHIERS.push("demo");
   if (FICHIERS.every(function (f) { return D[f]; })) {
-    SCRIPTS.forEach(function (n) { var s = document.createElement("script"); s.src = "js/" + n + ".js"; s.async = false; document.body.appendChild(s); });
+    SCRIPTS.forEach(function (n) { var s = document.createElement("script"); s.src = "js/" + n + ".js"; s.async = false; if (demo) s.onerror = incomplet; document.body.appendChild(s); });
     return;
   }
 
-  var zone = document.getElementById("contenu");
   function bloc(balise, classe, texte) { var e = document.createElement(balise); if (classe) e.className = classe; if (texte) e.textContent = texte; return e; }
   function ecran(titre, textes) {
     var s = bloc("section", "premier");
@@ -19,7 +19,8 @@
     zone.textContent = ""; zone.appendChild(s);
     return s;
   }
-  if (demo) { ecran("La démo ne s'est pas chargée en entier", ["Rechargez la page. Si cela recommence, réessayez dans quelques minutes."]); return; }
+  function incomplet() { ecran("La démo ne s'est pas chargée en entier", ["Rechargez la page. Si cela recommence, réessayez dans quelques minutes."]); }
+  if (demo) { incomplet(); return; }
   document.title = "Premier lancement, Rémanence";
 
   function sansServeur() {

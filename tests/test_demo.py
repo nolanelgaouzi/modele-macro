@@ -217,6 +217,15 @@ def test_le_bandeau_les_mentions_et_l_apercu(site):
     assert image[:3] == b"\xff\xd8\xff" and 20_000 < len(image) < 5_000_000
 
 
+def test_le_message_d_attente_est_dans_la_page_de_la_demo_seulement(site):
+    """Présent avant tout script, donc visible pendant que les données arrivent."""
+    page = (site / "index.html").read_text(encoding="utf-8")
+    assert re.search(r'<main id="contenu"[^>]*><p class="attente" role="status">Chargement des données…</p></main>', page)
+    assert page.index("Chargement des données…") < page.index("<script")
+    assert "font: 16px system-ui" in (site / "css" / "demo.css").read_text(encoding="utf-8")
+    assert "Chargement des données" not in (APPLICATION / "index.html").read_text(encoding="utf-8")
+
+
 def test_aucun_suivi_ni_appel_exterieur(site):
     page = (site / "index.html").read_text(encoding="utf-8")
     charges = re.findall(r'(?:src|<link rel="(?:stylesheet|icon)"[^>]*href)="([^"]+)"', page)

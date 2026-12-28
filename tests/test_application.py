@@ -56,6 +56,17 @@ def pente_python(m, code, h):
     return reactions.pente(e["z"].to_numpy(float)[garde], r[garde, h], mois.to_numpy()[garde])
 
 
+def test_aller_au_contenu_reste_sur_l_ecran_ouvert():
+    if not shutil.which("node"):
+        pytest.skip("Node n'est pas installé")
+    r = subprocess.run(["node", str(ICI / "verifier_navigation.js")], capture_output=True, text=True, encoding="utf-8", timeout=60)
+    assert r.returncode == 0, r.stderr
+    n = json.loads(r.stdout)
+    assert n["avant"] == {"ecrans": ["essai"], "contenu": ""}, "le premier écran remplace ce que contenait la page"
+    assert n["apres"] == {"ecrans": ["essai"], "adresse": "#essai", "focus": "contenu"}
+    assert n["menu"] == ["essai", "carte"], "le menu change toujours d'écran"
+
+
 def test_les_fichiers_de_l_application_viennent_des_donnees_locales(donnees):
     t = (APPLICATION / "donnees" / "reglages.js").read_text(encoding="utf-8")
     r = json.loads(t[t.index("{", t.index("reglages")):].rstrip().rstrip(";"))
