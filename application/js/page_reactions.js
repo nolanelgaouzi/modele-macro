@@ -15,7 +15,7 @@
 
   function phrase(p, m) {
     var a = p[0], b = p[R.horizon], u = C.marches[m];
-    if (!isFinite(a.pente)) return "Pas assez de cas datés pour mesurer une réaction. Élargis la sélection.";
+    if (!isFinite(a.pente)) return "Pas assez de cas datés pour mesurer une réaction. Élargissez la sélection.";
     var sur = Math.abs(a.t) >= 2, t = "Le jour même, une surprise favorable d'un écart type s'accompagne de " + O.signe(a.pente, u.decimales) + " " + u.unite + " sur " + (m === "taux" ? "le taux à 2 ans" : "la devise") + " en moyenne. ";
     if (!sur) return t + "C'est trop faible pour être distingué du hasard.";
     if (Math.abs(b.t) < 2) return t + "Ce mouvement est net. Vingt séances plus tard, il n'est plus distinguable des autres variations du marché.";

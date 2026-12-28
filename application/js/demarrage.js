@@ -22,16 +22,16 @@
 
   function sansServeur() {
     var s = ecran("Les données ne sont pas encore là", [
-      "Certains organismes interdisent de redistribuer leurs chiffres. Rémanence les télécharge donc chez eux au premier lancement, et ils restent sur ton ordinateur.",
-      "Pour cela, il faut Python 3.10 ou plus récent. Sous Windows, installe-le puis double-clique sur « Lancer Remanence.bat ». Sous macOS ou Linux, suis les deux commandes du fichier README.md."]);
+      "Certains organismes interdisent de redistribuer leurs chiffres. Rémanence les télécharge donc chez eux au premier lancement, et ils restent sur votre ordinateur.",
+      "Pour cela, il faut Python 3.10 ou plus récent. Sous Windows, installez-le puis double-cliquez sur « Lancer Remanence.bat ». Sous macOS ou Linux, suivez les deux commandes du fichier README.md."]);
     var a = bloc("a", "bouton", "Télécharger Python"); a.href = "https://www.python.org/downloads/"; a.target = "_blank"; a.rel = "noreferrer";
     s.appendChild(a);
   }
 
   function avecServeur() {
     var s = ecran("Premier lancement", [
-      "Rémanence télécharge les données chez chaque organisme, puis calcule le modèle et le test sur le passé. Compte quelques minutes, une seule fois.",
-      "Les données restent sur ton ordinateur."]);
+      "Rémanence télécharge les données chez chaque organisme, puis calcule le modèle et le test sur le passé. Comptez quelques minutes, une seule fois.",
+      "Les données restent sur votre ordinateur."]);
     var barre = bloc("div", "avancee"), etat = bloc("p", "suivi", "Connexion aux sources"), bouton = bloc("button", "bouton", "Réessayer");
     barre.appendChild(bloc("i")); etat.setAttribute("role", "status"); bouton.type = "button"; bouton.hidden = true;
     s.appendChild(barre); s.appendChild(etat); s.appendChild(bouton);
@@ -41,11 +41,11 @@
         if (e.en_cours) { etat.textContent = e.message.replace("Mise à jour : ", ""); setTimeout(suivre, 1000); }
         else if (e.erreur) echec("Le téléchargement n'a pas abouti : " + e.erreur + ".");
         else location.reload();
-      }, function () { echec("Le serveur local ne répond plus. Relance l'application."); });
+      }, function () { echec("Le serveur local ne répond plus. Relancez l'application."); });
     }
     function lancer() {
       bouton.hidden = true; barre.classList.remove("arret"); etat.textContent = "Connexion aux sources";
-      fetch("api/actualiser", { method: "POST", headers: { "X-Remanence": "1" } }).then(suivre, function () { echec("Le serveur local ne répond plus. Relance l'application."); });
+      fetch("api/actualiser", { method: "POST", headers: { "X-Remanence": "1" } }).then(suivre, function () { echec("Le serveur local ne répond plus. Relancez l'application."); });
     }
     bouton.addEventListener("click", lancer);
     lancer();

@@ -11,7 +11,7 @@ def main() -> int:
         from .export import exporter
         from .instantane import existe
         if not existe():
-            print("Pas encore de données : lance d'abord « python -m remanence collecter ».")
+            print("Pas encore de données : lancez d'abord « python -m remanence collecter ».")
             return 1
         exporter()
     elif commande == "livrer":

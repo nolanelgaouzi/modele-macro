@@ -112,7 +112,7 @@ def collecter(complet: bool = False, dire=print) -> instantane.Donnees:
         lots += passer(recents, ancien.evenements["publie"].max().tz_localize(None).normalize() - pd.Timedelta(days=45))
     neuf = pd.concat(lots, ignore_index=True) if lots else None
     if neuf is None and premier:
-        raise RuntimeError("aucune source ne répond, vérifie la connexion Internet")
+        raise RuntimeError("aucune source ne répond, vérifiez la connexion Internet")
     e = ancien.evenements if neuf is None else fusionner(None if ancien is None or complet else ancien.evenements, neuf)
     prov["genere"] = _maintenant()
     d = instantane.Donnees(e, h10, bce if bce is not None else h10.iloc[:0], taux2.sort_index(), bri, prov)

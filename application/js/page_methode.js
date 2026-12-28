@@ -42,7 +42,7 @@
   }
   function droits() {
     return O.pan("c12", "Sources, droits et mentions", O.h("span", { class: "petit" }, "les données appartiennent à leurs organismes, pas à Rémanence"),
-      O.h("p", { class: "note", style: { marginBottom: "8px" } }, "Le dépôt public ne contient que les données librement republiables. Les autres sont téléchargées chez l'organisme au premier lancement et restent sur cet ordinateur : ne les republie pas."),
+      O.h("p", { class: "note", style: { marginBottom: "8px" } }, "Le dépôt public ne contient que les données librement republiables. Les autres sont téléchargées chez l'organisme au premier lancement et restent sur cet ordinateur : ne les republiez pas."),
       O.h("div", { class: "defile" }, O.table([{ t: "Organisme" }, { t: "Utilisé pour" }, { t: "Conditions" }, { t: "Dans le dépôt" }, { t: "Mention" }], R.sources.map(function (s) {
         return { c: [O.h("b", {}, s.nom), s.usage, O.h("a", { href: s.lien, target: "_blank", rel: "noreferrer" }, s.conditions), O.h("span", { class: "puce " + (s.livree ? "sur" : "moyen") }, s.livree ? "oui" : "non, téléchargé ici"), O.h("span", { class: "petit" }, s.mention)] };
       }), "collant")));

@@ -136,7 +136,7 @@ def lancer(ouvrir: bool = True) -> None:
     except OSError:
         serveur = creer(0)
         adresse = f"http://127.0.0.1:{serveur.server_address[1]}/"
-    print(f"\n  Rémanence tourne ici : {adresse}\n  Laisse cette fenêtre ouverte. Ferme-la pour arrêter.\n")
+    print(f"\n  Rémanence tourne ici : {adresse}\n  Laissez cette fenêtre ouverte. Fermez-la pour arrêter.\n")
     if ouvrir:
         threading.Timer(0.6, webbrowser.open, (adresse,)).start()
     try:

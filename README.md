@@ -23,11 +23,11 @@ Devises : dollar américain, euro, livre, yen, franc suisse, dollars canadien, a
 
 ### Lancer
 
-**Windows** : double-clique sur `Lancer Remanence.bat`. La première fois, il installe le nécessaire dans le
+**Windows** : double-cliquez sur `Lancer Remanence.bat`. La première fois, il installe le nécessaire dans le
 dossier `.venv` (il faut [Python 3.10 ou plus récent](https://www.python.org/downloads/)). Ensuite l'application
 s'ouvre dans le navigateur. Le bouton « Mettre à jour », en haut à droite, va chercher les derniers chiffres.
 
-**Au premier lancement, l'application télécharge une partie des données chez les organismes officiels.** Compte deux à
+**Au premier lancement, l'application télécharge une partie des données chez les organismes officiels.** Comptez deux à
 cinq minutes avec une connexion Internet. Leurs conditions ne permettent pas de les livrer ici.
 
 **macOS ou Linux** :
@@ -91,7 +91,7 @@ pas, la dernière copie reste en place et l'application le signale.
 | | Banque d'Angleterre, Banque du Japon, Banque nationale suisse, Fed d'Atlanta | non |
 
 « Non » veut dire que l'organisme interdit la republication, la limite à un usage non commercial ou ne l'autorise pas
-clairement. Ton ordinateur va alors chercher ces données au premier lancement et les garde pour lui : ne les republie
+clairement. Votre ordinateur va alors chercher ces données au premier lancement et les garde pour lui : ne les republiez
 pas. Conditions officielles et mentions demandées : [donnees/SOURCES.md](donnees/SOURCES.md).
 
 **ALFRED n'est pas utilisé.** Les conditions de la Fed de Saint-Louis interdisent de stocker ou d'archiver ses
@@ -122,7 +122,7 @@ trop tôt, et l'écarte des réactions et du simulateur.
 ```
 remanence/      collecte, modèle, test sur le passé, serveur local (Python)
 application/    interface, sans dépendance ni étape de construction
-donnees/        données librement republiables, plus la copie complète créée sur ton ordinateur (hors git)
+donnees/        données librement republiables, plus la copie complète créée sur votre ordinateur (hors git)
 docs/           méthode
 tests/          vérifications automatiques
 ```
@@ -142,7 +142,7 @@ pip install -r requirements-tests.txt && python -m pytest
 
 `tests/test_causalite.py` prouve qu'aucune information future n'entre dans le modèle : il détruit toutes les
 données postérieures à une date et vérifie que les scores d'avant ne changent pas.
-Le serveur n'écoute que sur ta machine (127.0.0.1) et refuse les requêtes venues d'autres sites.
+Le serveur n'écoute que sur votre machine (127.0.0.1) et refuse les requêtes venues d'autres sites.
 
 ### Inspiration
 

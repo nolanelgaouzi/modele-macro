@@ -160,8 +160,8 @@ Séries : {series(True)}.
 ## Téléchargées par l'application au premier lancement, jamais dans le dépôt
 
 La republication est interdite, limitée à un usage non commercial, ou pas clairement autorisée. L'application va les
-chercher chez l'organisme et les garde sur ton ordinateur (`donnees/instantane/` et `application/donnees/`, exclus de
-git). Ne les republie pas.
+chercher chez l'organisme et les garde sur votre ordinateur (`donnees/instantane/` et `application/donnees/`, exclus de
+git). Ne les republiez pas.
 
 {tete}{lignes(False)}
 

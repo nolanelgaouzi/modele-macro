@@ -10,7 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 def donnees():
     from remanence import instantane
     if not instantane.existe():
-        pytest.exit("Pas encore de données : lance d'abord l'application, ou « python -m remanence collecter ».", 1)
+        pytest.exit("Pas encore de données : lancez d'abord l'application, ou « python -m remanence collecter ».", 1)
     return instantane.lire()
 
 

@@ -9,7 +9,7 @@
   var noms = {}, S = DONNEES.controle.sources, manque = null;
   R.indicateurs.forEach(function (i) { noms[i.code] = i.nom + " (" + i.devise + ")"; });
   var absentes = ["annonces", "prix"].reduce(function (l, g) { return l.concat(Object.keys(S[g]).filter(function (k) { return S[g][k].etat === "absente"; }).map(function (k) { return noms[k] || k.replace("2a_", "taux à 2 ans, "); })); }, []);
-  if (absentes.length) manque = O.h("p", { class: "alerte manque", role: "status" }, (absentes.length > 1 ? absentes.length + " séries n'ont pas pu être téléchargées" : "Une série n'a pas pu être téléchargée") + " : " + absentes.slice(0, 5).join(", ") + (absentes.length > 5 ? " et " + (absentes.length - 5) + " de plus" : "") + ". Les scores et le test sont donc incomplets. Clique sur « Mettre à jour » pour réessayer.");
+  if (absentes.length) manque = O.h("p", { class: "alerte manque", role: "status" }, (absentes.length > 1 ? absentes.length + " séries n'ont pas pu être téléchargées" : "Une série n'a pas pu être téléchargée") + " : " + absentes.slice(0, 5).join(", ") + (absentes.length > 5 ? " et " + (absentes.length - 5) + " de plus" : "") + ". Les scores et le test sont donc incomplets. Cliquez sur « Mettre à jour » pour réessayer.");
 
   function aller() {
     var m = decodeURIComponent(location.hash.slice(1)).split("/"), p = PAGES[m[0]] ? m[0] : "tableau";

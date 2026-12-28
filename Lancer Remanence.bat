@@ -38,7 +38,7 @@ goto fin
 echo.
 echo   Python 3.10 ou plus recent est introuvable, ou l'installation a echoue.
 echo   Sans Python, l'application ne peut pas telecharger ses donnees.
-echo   Installe-le puis relance ce fichier : https://www.python.org/downloads/
+echo   Installez-le puis relancez ce fichier : https://www.python.org/downloads/
 echo.
 start "" "application\index.html"
 pause

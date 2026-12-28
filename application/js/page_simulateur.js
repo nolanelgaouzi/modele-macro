@@ -55,7 +55,7 @@
       res.textContent = "";
       var bornes = Math.abs(z) < .25 ? "entre −0,25 et +0,25 σ" : Math.abs(z) >= 2 ? "d'au moins " + O.n(Math.abs(z) / 2, 2) + " σ dans le même sens" : "de " + O.n(Math.abs(z) / 2, 2) + " à " + O.n(Math.abs(z) * 1.5, 2) + " σ dans le même sens";
       var gauche = O.pan("c8", "Ce qui s'est passé après, " + m.court, O.h("span", { class: "petit" }, "chaque ligne grise est un cas réel"));
-      if (n < 1) O.ajouter(gauche, O.h("p", { class: "note" }, marche === "taux" && !DONNEES.prix.taux2a[i.devise] ? "Aucun taux à 2 ans gratuit et quotidien pour cette devise. Choisis un autre marché." : !large && !mesurable(i) ? "Le jour de publication exact de cette annonce n'est pas connu gratuitement. Elle compte dans le score, à une date volontairement tardive, mais mesurer une réaction n'aurait pas de sens. Choisis une autre annonce, ou élargis à toutes celles du même type." : "Aucun cas comparable. Rapproche la surprise de zéro ou élargis aux annonces du même type."));
+      if (n < 1) O.ajouter(gauche, O.h("p", { class: "note" }, marche === "taux" && !DONNEES.prix.taux2a[i.devise] ? "Aucun taux à 2 ans gratuit et quotidien pour cette devise. Choisissez un autre marché." : !large && !mesurable(i) ? "Le jour de publication exact de cette annonce n'est pas connu gratuitement. Elle compte dans le score, à une date volontairement tardive, mais mesurer une réaction n'aurait pas de sens. Choisissez une autre annonce, ou élargissez à toutes celles du même type." : "Aucun cas comparable. Rapprochez la surprise de zéro ou élargissez aux annonces du même type."));
       else {
         var fond = cas.slice(-60).map(function (a) { return { nom: "", couleur: "#5d7f89", epais: 1, opacite: Math.min(.6, 8 / Math.min(60, n) + .12), y: C.trajectoire(a, marche) }; });
         var g = G.courbes({ hauteur: 360, x: x, graduationsX: [0, 5, 10, 15, 20], formatX: function (v, long) { return long ? (v ? v + " séances plus tard" : "Premier cours après l'annonce") : "J" + (v ? "+" + v : "0"); }, formatY: fy, zero: true, margeGauche: 76,
@@ -65,7 +65,7 @@
       }
       var droite = O.pan("c4", null);
       O.ajouter(droite, [O.h("div", { class: "chiffre", style: { marginBottom: "10px" } }, O.h("b", { style: { fontSize: "44px" } }, n), O.h("span", {}, "cas comparables sur " + tout.length + " annonces : surprises " + bornes))]);
-      if (n < MIN) droite.appendChild(O.h("p", { class: "alerte" }, "Moins de " + MIN + " cas : c'est une collection d'anecdotes, pas une moyenne fiable. " + (large ? "" : "Tu peux élargir aux annonces du même type.")));
+      if (n < MIN) droite.appendChild(O.h("p", { class: "alerte" }, "Moins de " + MIN + " cas : c'est une collection d'anecdotes, pas une moyenne fiable. " + (large ? "" : "Vous pouvez élargir aux annonces du même type.")));
       if (n) {
         droite.appendChild(O.h("div", { class: "jours" }, u.map(function (k) { return O.h("div", {}, O.h("b", { class: O.classe(s[k].moyenne) }, O.signe(s[k].moyenne, m.decimales)), O.h("span", { class: "petit" }, (k ? "J+" + k : "J0") + ", en " + m.unite), O.h("div", { class: "petit" }, O.n(100 * s[k].hausse, 0) + " % en hausse")); })));
         var dates = cas.filter(function (a) { return C.trajectoire(a, marche)[0] !== null; }), g0 = C.moyenneGroupee(dates.map(function (a) { return C.trajectoire(a, marche)[0]; }), dates.map(C.mois)), mo = g0.moyenne, et = g0.erreur;
