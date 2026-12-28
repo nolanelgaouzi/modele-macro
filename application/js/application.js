@@ -24,7 +24,7 @@
   var etat = document.getElementById("etat"), texte = O.h("span", { class: "detail" }, "Données du " + O.jour(O.iso(R.calculeAu)) + ", derniers cours le " + O.jourCourt(O.iso(R.dernierPrix)));
   function dire(t) { texte.textContent = texte.title = t; }
   etat.appendChild(texte);
-  if (/^http/.test(location.protocol)) {
+  if (!O.demo && /^http/.test(location.protocol)) {
     fetch("api/etat").then(function (r) { return r.ok ? r.json() : Promise.reject(); }).then(function () {
       var b = O.h("button", { class: "bouton", type: "button" }, "Mettre à jour");
       function suivre() {

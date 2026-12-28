@@ -43,7 +43,7 @@
       var haut = c.filter(function (a) { return a.z >= .5; }), bas = c.filter(function (a) { return a.z <= -.5; }), mh = C.moyennes(haut, f.marche), mb = C.moyennes(bas, f.marche);
       var vide = !p.some(function (q) { return isFinite(q.pente); });
       O.ajouter(corps, [
-        O.h("div", { class: "introduction" }, O.h("p", { class: "verdict" }, phrase(p, f.marche))),
+        O.h("div", { class: "introduction" }, O.h("p", { class: "verdict" }, vide && O.refus(f.devise, f.type, f.marche) || phrase(p, f.marche))),
         O.pan("c7", "Réaction pour une surprise d'un écart type", O.h("span", { class: "petit" }, O.n(p[0].n, 0) + " annonces, cumul depuis le dernier cours d'avant"),
           vide ? O.h("p", { class: "note" }, "Moins de dix cas datés avec un cours disponible.") :
           G.courbes({ hauteur: 330, x: x, graduationsX: [0, 5, 10, 15, 20], formatX: jourX, formatY: fy, zero: true, margeGauche: 72, series: [{ nom: "réaction moyenne", couleur: "#e0a526", epais: 2.5, y: p.map(function (q) { return q.pente; }),

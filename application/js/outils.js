@@ -157,6 +157,21 @@
     var t = [["sur", "date exacte"], ["", "date calculée"], ["moyen", "date plafond"]][a.qDate];
     return O.h("span", { class: "puce " + t[0] }, t[1]);
   };
+  /* Site de démonstration seulement (O.demo est vide dans l'application installée) : les séries que leur organisme
+     ne laisse pas republier librement n'y sont pas. On le dit, au lieu de laisser croire à une panne. */
+  O.demo = window.DONNEES && DONNEES.demo || null;
+  O.retiree = function (serie) { return !!O.demo && O.demo.absentes.indexOf(serie) >= 0; };
+  /* type : un indicateur, un type d'annonce ou « toutes ». Vrai si toutes ses séries manquent dans la démo. */
+  O.toutRetire = function (devise, type) {
+    var l = !O.demo ? [] : DONNEES.reglages.indicateurs.filter(function (i) { return (devise === "toutes" || i.devise === devise) && (type === "toutes" || i.categorie === type || i.code === type); });
+    return l.length > 0 && l.every(function (i) { return O.retiree(i.code); });
+  };
+  O.retireesPour = function (type) { return !O.demo ? [] : DONNEES.reglages.devises.filter(function (d) { return O.toutRetire(d, type); }); };
+  O.refus = function (devise, type, marche) {
+    if (O.toutRetire(devise, type)) return "Ces données ne sont pas librement republiables : la démo ne les contient pas. La version complète les télécharge directement chez l'organisme.";
+    if (marche === "taux" && O.retiree("2a_" + devise)) return "Le taux à 2 ans de cette devise n'est pas librement republiable : la démo ne le contient pas. La version complète le télécharge directement chez l'organisme.";
+    return null;
+  };
   O.origine = function (a) {
     if (!a.externe) return "prévision du modèle";
     return a.ind.code === "USD.pib" ? "prévision GDPNow" : "prévision Fed de Cleveland";

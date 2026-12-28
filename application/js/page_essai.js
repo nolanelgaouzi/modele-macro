@@ -15,6 +15,16 @@
     t.push("Un signal tiré au hasard fait aussi bien ou mieux " + O.n(100 * h, 0) + " fois sur 100" + (p.sharpe > v.sharpe ? ", et le simple portage fait mieux (Sharpe " + O.n(p.sharpe, 2) + ")." : "."));
     return t.join(" ");
   }
+  /* Démo : elle a moins de données, donc un autre résultat. Celui de la version complète, déjà publié dans le README, passe en premier. */
+  function publies() {
+    var p = O.demo.publies;
+    return O.pan("c12 publies", "Version complète, au " + p.date + ", après frais", null,
+      O.h("p", { class: "verdict" }, p.phrase),
+      O.h("div", { class: "defile" }, O.table([{ t: "" }].concat(p.periodes.map(function (t) { return { t: t, n: 1 }; })), p.lignes.map(function (l) {
+        return { c: [l[0], O.h("b", {}, l[1]), O.h("b", {}, l[2])] };
+      }))),
+      O.h("p", { class: "note" }, "Les graphiques et tableaux ci-dessous sont ceux de la démo : ils diffèrent, car il y manque les données qui ne sont pas librement republiables, comme l'inflation et l'emploi américains."));
+  }
   function cumul(serie) { var c = 100; return serie.map(function (r) { c *= 1 + r / 1e4; return c; }); }
 
   function mesures() {
@@ -45,7 +55,7 @@
     bloc("Frais", E.frais, ["0", "1", "2", "3"], ["sans frais", "retenus", "doublés", "triplés"], "1");
     bloc("Atténuation", E.demiVies, ["0.5", "1", "2"], ["deux fois plus rapide", "retenue", "deux fois plus lente"], "1");
     bloc("Exécution", E.delais, ["1", "2", "5"], ["le lendemain", "2 jours après", "5 jours après"], "1");
-    bloc("Un seul type", E.seuls, Object.keys(R.categories), Object.keys(R.categories).map(function (c) { return R.categories[c].toLowerCase(); }), "");
+    bloc("Un seul type", E.seuls, Object.keys(R.categories), Object.keys(R.categories).map(function (c) { return R.categories[c].toLowerCase() + (O.toutRetire("toutes", c) ? " (non republiable)" : ""); }), "");
     return O.pan("c6", "Et si les réglages changeaient", O.h("span", { class: "petit" }, "Sharpe après frais. En gras, le réglage fixé avant le test."),
       O.table([{ t: "" }, { t: "" }, { t: "2005 à 2021" }, { t: "", n: 1 }, { t: "Depuis 2022" }, { t: "", n: 1 }], lignes),
       O.h("p", { class: "note", style: { marginTop: "9px" } }, conclusionReglages()));
@@ -61,7 +71,7 @@
     return O.h("p", { class: "note" }, "Pourquoi si peu de gain ? Pour l'inflation et l'emploi, la devise bouge bien le jour même (" + O.signe(j0.pente, 2) + " % par écart type, t = " + O.n(j0.t, 1) + "). Mais du lendemain à la cinquième séance, il n'y a plus rien à prendre (" + O.signe(apres.pente, 2) + " %, t = " + O.n(apres.t, 1) + "). Le marché a déjà réagi quand le modèle agit.");
   }
   function conclusionReglages() {
-    var noms = Object.keys(E.seuls), bons = noms.filter(function (k) { return E.seuls[k].developpement > .3 && E.seuls[k].verification > .3; });
+    var noms = Object.keys(E.seuls).filter(function (k) { return !O.toutRetire("toutes", k); }), bons = noms.filter(function (k) { return E.seuls[k].developpement > .3 && E.seuls[k].verification > .3; });
     var meilleur = noms.slice().sort(function (a, b) { return E.seuls[b].verification - E.seuls[a].verification; })[0], m = E.seuls[meilleur];
     if (bons.length) return "Seul type d'annonce solide sur les deux périodes : " + bons.map(function (k) { return R.categories[k].toLowerCase(); }).join(", ") + ".";
     return "Aucun type d'annonce n'est bon sur les deux périodes à la fois. Pris seul, le meilleur depuis 2022 est « " + R.categories[meilleur].toLowerCase() + " » (" + O.n(m.verification, 2) + "), mais il était à " + O.n(m.developpement, 2) + " avant : le retenir maintenant serait choisir après coup.";
@@ -82,13 +92,17 @@
   window.PAGES = window.PAGES || {};
   PAGES.essai = { nom: "Test sur le passé", rendre: function (zone) {
     var series = CLES.slice().reverse().map(function (k) { return { nom: NOMS[k], etiquette: NOMS[k], couleur: COULEURS[k], epais: k === "macro" ? 2.6 : 1.5, y: cumul(E.net[k]) }; });
+    /* Démo sur téléphone : une légende au-dessus, pour laisser toute la largeur aux courbes. */
+    var etroit = !!O.demo && innerWidth <= 640;
+    if (etroit) series.forEach(function (s) { s.etiquette = null; });
     var debut = O.iso(R.finDev) + 1, ic = E.classement["5"], par = E.parDevise;
     /* La pire séance, nommée : un professionnel la cherche tout de suite. */
     var pire = E.net.macro.indexOf(Math.min.apply(null, E.net.macro)), valeur = cumul(E.net.macro), franc = O.iso("2015-01-15");
     var note = { x: E.jours[pire], y: valeur[pire - 1], lignes: [O.jour(E.jours[pire]) + " : " + O.n(E.net.macro[pire] / 100, 1) + " % en une séance"].concat(E.jours[pire] === franc ? ["la Banque nationale suisse abandonne", "le cours plancher du franc"] : []) };
     O.ajouter(zone, O.h("div", { class: "pavage" },
-      O.h("div", { class: "introduction" }, O.h("p", { class: "verdict" }, verdict())),
+      O.demo ? publies() : O.h("div", { class: "introduction" }, O.h("p", { class: "verdict" }, verdict())),
       O.pan("c12", "100 investis en 2005, après frais", O.h("span", { class: "petit" }, "Risque visé de " + O.n(100 * R.volCible, 0) + " % par an pour chaque stratégie, portage compris. Échelle logarithmique."),
+        etroit ? G.legende(series.map(function (s) { return [s.nom, s.couleur, "ligne"]; }).reverse()) : null,
         G.courbes({ hauteur: 340, x: E.jours, temps: true, log: true, margeDroite: 148, formatY: function (v) { return O.n(v, 0); }, zones: [{ de: debut, a: 99999, nom: "Vérification" }], notes: [note], series: series, description: "Valeur cumulée des quatre stratégies" })),
       mesures(), sensibilite(),
       O.h("div", { class: "c6", style: { display: "grid", gap: "4px", alignContent: "stretch", gridTemplateColumns: "minmax(0, 1fr)", gridTemplateRows: "auto 1fr" } }, hasard(),
@@ -105,5 +119,6 @@
         O.h("p", { class: "note" }, "Le classement des devises prévoit mal la semaine suivante : corrélation moyenne de " + O.n(ic.moyenne, 3) + " (t = " + O.n(ic.t, 1) + "). Il faudrait un t au-dessus de 2."),
         pourquoi(),
         O.h("p", { class: "note" }, "Les réglages ont été fixés avant de voir ces résultats, et n'ont pas été retouchés depuis."))));
+    if (O.demo) Array.prototype.forEach.call(zone.querySelectorAll(".pan:not(.publies) h2"), function (h) { O.ajouter(h, [" ", O.h("span", { class: "puce" }, "démo")]); });
   } };
 })();

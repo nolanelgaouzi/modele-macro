@@ -82,10 +82,11 @@
       var tA = P.taux2a[A], tB = P.taux2a[B], xt = P.joursTaux, it = xt.findIndex(function (j) { return j >= debut; }), ecart = null, X = xt.slice(it);
       if (tA && tB) ecart = X.map(function (_, i) { var u = recent(tA, it + i), v = recent(tB, it + i); return u === null || v === null ? null : (u - v) / 1000; });
       if (ecart && !ecart.some(function (v) { return v !== null; })) ecart = null;
+      var sansDroit = [A, B].filter(function (q) { return O.retiree("2a_" + q); });
       var arret = [A, B].filter(function (q) { return P.taux2a[q] && nonNul(P.taux2a[q]) < xt.length - 30; })[0];
       var series = [{ nom: "écart de taux directeurs", couleur: "#16a3a3", etiquette: "directeur", y: X.map(function (j) { var u = directeur(A, j), v = directeur(B, j); return u === null || v === null ? null : u - v; }) }];
       if (ecart) series.unshift({ nom: "écart de taux à 2 ans", couleur: "#d06a4a", etiquette: "à 2 ans", y: ecart });
-      O.ajouter(corps, O.pan("c8", "Écart de taux " + A + " moins " + B, O.h("span", { class: "petit" }, arret ? "les taux à 2 ans gratuits pour " + arret + " s'arrêtent le " + O.jour(xt[nonNul(P.taux2a[arret])]) : ecart ? "en points de pourcentage" : "pas de taux à 2 ans gratuit et quotidien pour " + (tA ? B : A)),
+      O.ajouter(corps, O.pan("c8", "Écart de taux " + A + " moins " + B, O.h("span", { class: "petit" }, arret ? "les taux à 2 ans gratuits pour " + arret + " s'arrêtent le " + O.jour(xt[nonNul(P.taux2a[arret])]) : ecart ? "en points de pourcentage" : sansDroit.length ? "taux à 2 ans non republiable pour " + sansDroit.join(" et ") : "pas de taux à 2 ans gratuit et quotidien pour " + (tA ? B : A)),
         G.courbes({ hauteur: 250, x: X, temps: true, zero: true, margeGauche: 58, margeDroite: 78, formatY: function (v) { return O.signe(v, 2); }, series: series, description: "Écart de taux" })));
 
       var ev = C.notees.filter(function (a) { return a.devise === A || a.devise === B; }).slice(-12).reverse();

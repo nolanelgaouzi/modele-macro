@@ -1,0 +1,71 @@
+# Construit la démo en ligne à partir de cette copie neuve du dépôt, donc de donnees/livrees seulement.
+# Aucune donnée n'est téléchargée. Si le contrôle échoue, rien n'est publié et le site en place ne change pas.
+name: Démo en ligne
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  construire:
+    name: Construire et contrôler
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: read
+    outputs:
+      pages: ${{ steps.pages.outputs.actif }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - name: Installer Python et ses bibliothèques
+        run: python -m pip install --quiet -r requirements-tests.txt
+      - name: Vérifier que le contrôle refuse bien les données interdites
+        run: python -m pytest -q tests/test_demo.py tests/test_droits.py --deselect tests/test_droits.py::test_l_extrait_correspond_a_la_copie_complete
+      - name: Construire le site
+        run: python -m remanence demo site
+      - name: Refuser toute donnée non autorisée
+        run: python -m remanence controler site
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - name: Regarder si GitHub Pages est activé
+        id: pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! reponse=$(gh api "repos/$GITHUB_REPOSITORY/pages" 2>&1) && grep -q "HTTP 404" <<< "$reponse"; then
+            echo "actif=non" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Site prêt, pas encore en ligne::Activez GitHub Pages (Settings > Pages > Source : GitHub Actions), puis relancez avec Run workflow."
+          else
+            echo "actif=oui" >> "$GITHUB_OUTPUT"
+          fi
+
+  publier:
+    name: Publier
+    needs: construire
+    if: needs.construire.outputs.pages == 'oui'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publication.outputs.page_url }}
+    steps:
+      - id: publication
+        uses: actions/deploy-pages@v5

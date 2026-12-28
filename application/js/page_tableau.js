@@ -90,6 +90,7 @@
     var p = O.pan("c8", "Ce qui fait le score " + (d === "USD" || d === "CAD" || d === "AUD" || d === "NZD" ? "du " : d === "GBP" ? "de la " : d === "EUR" ? "de l'" : "du ") + R.noms[d].toLowerCase(),
       O.h("span", { class: "petit" }, "Effet restant au " + O.jour(S.jours[j])));
     p.appendChild(O.h("div", { class: "chiffres", style: { margin: "0 0 10px" } }, Object.keys(R.categories).map(function (c) {
+      if (O.toutRetire(d, c)) return O.h("div", { class: "chiffre" }, O.h("b", { style: { fontSize: "18px" } }, "–"), O.h("span", {}, R.categories[c] + " (non republiable)"));
       return O.h("div", { class: "chiffre" }, O.h("b", { class: O.classe(Math.round(cat[c] * 100)), style: { fontSize: "18px" } }, O.signe(cat[c], 2)), O.h("span", {}, R.categories[c]));
     })));
     var max = Math.max.apply(null, contributions.map(function (x) { return Math.abs(x.reste); }).concat(.3));
@@ -161,7 +162,8 @@
         O.h("div", {}, paires.map(function (x) {
           return O.h("a", { class: "rang", href: "#paire/" + x.p }, O.h("b", {}, x.p), O.reglette(x.v, max), O.h("span", { class: O.classe(Math.round(x.v * 100)) }, O.signe(x.v, 2)));
         })),
-        O.h("p", { class: "note", style: { marginTop: "9px" } }, "Ce classement décrit la situation macro. Ce n'est pas un signal d'achat : suivi à la lettre depuis 2022, il aurait rapporté " + O.pct(V.verification.rendement, 1) + " par an après frais. ", O.h("a", { href: "#essai" }, "Voir le test")),
+        O.h("p", { class: "note", style: { marginTop: "9px" } }, "Ce classement décrit la situation macro. Ce n'est pas un signal d'achat : suivi à la lettre depuis 2022, il aurait rapporté " + (O.demo ? O.demo.publies.lignes[0][2] + " par an après frais dans la version complète, au " + O.demo.publies.date + ". " : O.pct(V.verification.rendement, 1) + " par an après frais. "), O.h("a", { href: "#essai" }, "Voir le test")),
+        O.demo ? O.h("p", { class: "note" }, "Dans la démo, les scores ne comptent que les données republiables : ils peuvent différer de ceux de la version complète.") : null,
         O.h("p", { class: "petit", style: { margin: "5px 0 0" } }, "Un score de 1 est un niveau habituel pour la devise, 2 est rare.")),
       place, mouvements(), dernieres()));
     choisir(choisie);

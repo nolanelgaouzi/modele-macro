@@ -29,12 +29,12 @@
 
   window.PAGES = window.PAGES || {};
   PAGES.simulateur = { nom: "Simulateur", rendre: function (zone, args) {
-    var code = C.parCode[args[0]] ? args[0] : "USD.nfp", z = args[1] && isFinite(+args[1]) ? Math.max(-3, Math.min(3, +args[1])) : 1.5, marche = "panier", large = false;
+    var code = C.parCode[args[0]] ? args[0] : O.demo ? "EUR.cpi" : "USD.nfp", z = args[1] && isFinite(+args[1]) ? Math.max(-3, Math.min(3, +args[1])) : 1.5, marche = "panier", large = false;
     if (!C.parCode[code]) code = R.indicateurs[0].code;
     var res = O.h("div", { style: { display: "contents" } }), sortie = O.h("output", { class: "grand" }), traduit = O.h("div", { class: "note" }), curseur, attente = 0;
     /* Sans date exacte, aucune réaction n'est mesurable : l'annonce reste dans la liste, et l'écran dit pourquoi. */
     function mesurable(i) { return C.annonces.some(function (a) { return a.ind === i && a.r >= 0 && a.z !== null; }); }
-    var options = R.devises.map(function (d) { return { groupe: R.noms[d], options: R.indicateurs.filter(function (i) { return i.devise === d; }).map(function (i) { return [i.code, d + ", " + i.nom + (mesurable(i) ? "" : " (sans date exacte)")]; }) }; });
+    var options = R.devises.map(function (d) { return { groupe: R.noms[d], options: R.indicateurs.filter(function (i) { return i.devise === d; }).map(function (i) { return [i.code, d + ", " + i.nom + (mesurable(i) ? "" : O.retiree(i.code) ? " (non republiable)" : " (sans date exacte)")]; }) }; });
 
     function derniere() { var l = C.annonces.filter(function (a) { return a.ind.code === code && a.z !== null; }); return l[l.length - 1]; }
     function traduire() {
@@ -53,6 +53,8 @@
       var cas = tout.filter(function (a) { return C.comparable(a.z, z) && C.trajectoire(a, marche); }), s = C.moyennes(cas, marche), n = cas.length;
       var x = s.map(function (_, k) { return k; }), fy = function (v) { return O.signe(v, m.decimales) + " " + m.unite; }, u = [0, 5, 20];
       res.textContent = "";
+      var refus = n < 1 && (O.refus(large ? "toutes" : i.devise, large ? i.categorie : code, marche));
+      if (refus) { res.appendChild(O.pan("c12", "Absent de la démo", null, O.h("p", { class: "note" }, refus))); return; }
       var bornes = Math.abs(z) < .25 ? "entre −0,25 et +0,25 σ" : Math.abs(z) >= 2 ? "d'au moins " + O.n(Math.abs(z) / 2, 2) + " σ dans le même sens" : "de " + O.n(Math.abs(z) / 2, 2) + " à " + O.n(Math.abs(z) * 1.5, 2) + " σ dans le même sens";
       var gauche = O.pan("c8", "Ce qui s'est passé après, " + m.court, O.h("span", { class: "petit" }, "chaque ligne grise est un cas réel"));
       if (n < 1) O.ajouter(gauche, O.h("p", { class: "note" }, marche === "taux" && !DONNEES.prix.taux2a[i.devise] ? "Aucun taux à 2 ans gratuit et quotidien pour cette devise. Choisissez un autre marché." : !large && !mesurable(i) ? "Le jour de publication exact de cette annonce n'est pas connu gratuitement. Elle compte dans le score, à une date volontairement tardive, mais mesurer une réaction n'aurait pas de sens. Choisissez une autre annonce, ou élargissez à toutes celles du même type." : "Aucun cas comparable. Rapprochez la surprise de zéro ou élargissez aux annonces du même type."));

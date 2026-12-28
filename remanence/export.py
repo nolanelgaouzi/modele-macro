@@ -31,11 +31,12 @@ def _propre(x):
     return x
 
 
-def ecrire(nom: str, contenu) -> int:
-    SORTIE_APP.mkdir(parents=True, exist_ok=True)
+def ecrire(nom: str, contenu, sortie=None) -> int:
+    sortie = sortie or SORTIE_APP
+    sortie.mkdir(parents=True, exist_ok=True)
     texte = json.dumps(_propre(contenu), ensure_ascii=False, separators=(",", ":"), allow_nan=False)
     corps = f"window.DONNEES=window.DONNEES||{{}};DONNEES.{nom}={texte};\n"
-    (SORTIE_APP / f"{nom}.js").write_text(corps, encoding="utf-8")
+    (sortie / f"{nom}.js").write_text(corps, encoding="utf-8")
     return len(corps)
 
 
@@ -48,8 +49,8 @@ def _jours(ix: pd.DatetimeIndex) -> list[int]:
     return ((ix - pd.Timestamp("1970-01-01")) // pd.Timedelta(days=1)).astype(int).tolist()
 
 
-def exporter(d: instantane.Donnees | None = None, maintenant: pd.Timestamp | None = None, dire=print) -> dict:
-    d = d or instantane.lire()
+def exporter(d: instantane.Donnees | None = None, maintenant: pd.Timestamp | None = None, dire=print, sortie=None) -> dict:
+    d, sortie = d or instantane.lire(), sortie or SORTIE_APP
     # On calcule au moment de la collecte : relancer plus tard sans nouvelles données ne vieillit rien.
     maintenant = maintenant or pd.Timestamp(d.provenance["genere"])
     ev = modele.surprises(d.evenements, jusqua=maintenant)
@@ -67,12 +68,12 @@ def exporter(d: instantane.Donnees | None = None, maintenant: pd.Timestamp | Non
                          "mode": i.mode, "frequence": i.frequence, "signe": i.signe, "heure": i.heure, "source": i.source,
                          "lien": i.lien, "decimales": i.decimales} for i in INDICATEURS.values()],
         "sources": [{"nom": x.nom, "usage": x.usage, "livree": x.republiable, "conditions": x.conditions, "lien": x.lien,
-                     "mention": x.mention} for x in droits.SOURCES.values()]})
+                     "mention": x.mention} for x in droits.SOURCES.values()]}, sortie)
 
     # --- scores quotidiens
     f = slice(debut, None)
     ecrire("scores", {"jours": _jours(jours[f]), "score": _colonnes(s.score.iloc[f], 0, 100),
-                      "amplitude": _colonnes(s.amplitude.iloc[f], 0, 1000)})
+                      "amplitude": _colonnes(s.amplitude.iloc[f], 0, 1000)}, sortie)
 
     # --- annonces
     codes = {c: i for i, c in enumerate(INDICATEURS)}
@@ -92,7 +93,7 @@ def exporter(d: instantane.Donnees | None = None, maintenant: pd.Timestamp | Non
         "externe": (e["origine"] == "institution").astype(int).tolist(),
         "qDate": e["q_date"].map(q_date.index).tolist(), "qValeur": e["q_valeur"].map(q_val.index).tolist(),
         "entree": [None if pd.isna(x) else int(x) for x in entree.reindex(ici[garde])],
-        "poids": np.round(poids.reindex(ici[garde]).to_numpy(float), 4)})
+        "poids": np.round(poids.reindex(ici[garde]).to_numpy(float), 4)}, sortie)
 
     # --- réactions, annonce par annonce
     r = reactions.mesurer(ev, d.changes_h10, d.taux_2a)
@@ -102,7 +103,7 @@ def exporter(d: instantane.Donnees | None = None, maintenant: pd.Timestamp | Non
     coder = lambda t, m: [None if np.isnan(l[0]) else [None if np.isnan(x) else int(round(x * m)) for x in l] for l in t]  # noqa: E731
     ecrire("reactions", {
         "ev": rang.reindex(pd.MultiIndex.from_frame(rev.loc[k, ["indicateur", "publie", "periode"]])).astype(int).tolist(),
-        "panier": coder(r["panier"][k], 100), "dollar": coder(r["dollar"][k], 100), "taux": coder(r["taux"][k], 10)})
+        "panier": coder(r["panier"][k], 100), "dollar": coder(r["dollar"][k], 100), "taux": coder(r["taux"][k], 10)}, sortie)
 
     # --- prix
     x = d.changes_h10.dropna().loc["2005":]
@@ -110,14 +111,14 @@ def exporter(d: instantane.Donnees | None = None, maintenant: pd.Timestamp | Non
     ecrire("prix", {"jours": _jours(x.index), "changes": {c: [float(f"{v:.6g}") for v in x[c]] for c in x},
                     "joursTaux": _jours(t2.index), "taux2a": _colonnes(t2, 0, 1000),
                     "directeurs": {c: [[int(j), float(v)] for j, v in zip(
-                        _jours(u.index), u)] for c in P.DEVISES for u in [_marches(d.taux_directeurs[c].loc["2005":])]}})
+                        _jours(u.index), u)] for c in P.DEVISES for u in [_marches(d.taux_directeurs[c].loc["2005":])]}}, sortie)
 
     # --- test sur le passé
     b = _essai(ev, s, d, dire)
-    ecrire("essai", b)
+    ecrire("essai", b, sortie)
     ecrire("controle", {"bce": reactions.preuve_heure_bce(ev, d.changes_h10, d.changes_bce),
-                        "sources": d.provenance, "qualite": _qualite(ev)})
-    total = sum(p.stat().st_size for p in SORTIE_APP.glob("*.js"))
+                        "sources": d.provenance, "qualite": _qualite(ev)}, sortie)
+    total = sum(p.stat().st_size for p in sortie.glob("*.js"))
     dire(f"  application : {total / 1e6:.1f} Mo")
     return b
 

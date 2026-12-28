@@ -3,7 +3,7 @@
   "use strict";
   var R = DONNEES.reglages, K = DONNEES.controle;
   function exemple() {
-    var l = C.annonces.filter(function (a) { return a.ind.code === "USD.cpi" && a.z !== null; });
+    var l = C.annonces.filter(function (a) { return a.ind.code === (O.demo ? "EUR.cpi" : "USD.cpi") && a.z !== null; });
     return l[l.length - 1];
   }
   function decroissance() {
@@ -40,6 +40,21 @@
       return { c: [PRIX[k], O.jour(O.iso(q.derniere)), O.h("span", { class: "puce " + (vieux || q.etat !== "a_jour" ? "moyen" : "sur") }, q.etat !== "a_jour" ? "ancienne copie" : vieux ? "série arrêtée" : "à jour")] };
     })));
   }
+  /* Démo : les séries qui n'y sont pas, et pourquoi. */
+  function retirees() {
+    var l = R.indicateurs.filter(function (i) { return O.retiree(i.code); }).map(function (i) { return [i.devise, i.nom, O.h("a", { href: i.lien, target: "_blank", rel: "noreferrer" }, i.source)]; })
+      .concat(Object.keys(PRIX).filter(O.retiree).map(function (k) { return [k.slice(3), PRIX[k].split(", ")[0], PRIX[k].split(", ")[1]]; }));
+    return O.pan("c12", "Les " + l.length + " séries absentes de la démo", O.h("span", { class: "petit" }, "leurs organismes n'autorisent pas clairement leur libre republication"),
+      O.h("p", { class: "note", style: { marginBottom: "8px" } }, "La version complète les télécharge directement chez l'organisme, sur l'ordinateur de chacun."),
+      O.h("div", { class: "defile", style: { maxHeight: "460px" } }, O.table([{ t: "" }, { t: "Série" }, { t: "Source" }], l.map(function (x) { return { c: [O.h("span", { class: "sigle" }, x[0]), x[1], x[2]] }; }), "collant")));
+  }
+  function droitsDemo() {
+    return O.pan("c12 mentions", "Sources, droits et mentions", O.h("span", { class: "petit" }, "les données appartiennent à leurs organismes, pas à Rémanence"),
+      O.h("p", { class: "note" }, "La démo ne contient que des données librement republiables. Rémanence les a modifiées : sélection, conversion d'unités, calcul de variations, dates mises en temps universel. Les surprises et les valeurs attendues sont ses propres calculs. Aucun organisme ne les approuve ni n'en répond."),
+      O.h("div", { class: "defile" }, O.table([{ t: "Organisme" }, { t: "Utilisé pour" }, { t: "Conditions" }, { t: "Mention" }], R.sources.filter(function (s) { return s.livree; }).map(function (s) {
+        return { c: [O.h("b", {}, s.nom), s.usage, O.h("a", { href: s.lien, target: "_blank", rel: "noreferrer" }, s.conditions), O.h("span", { class: "petit" }, s.mention)] };
+      }))));
+  }
   function droits() {
     return O.pan("c12", "Sources, droits et mentions", O.h("span", { class: "petit" }, "les données appartiennent à leurs organismes, pas à Rémanence"),
       O.h("p", { class: "note", style: { marginBottom: "8px" } }, "Le dépôt public ne contient que les données librement republiables. Les autres sont téléchargées chez l'organisme au premier lancement et restent sur cet ordinateur : ne les republiez pas."),
@@ -50,13 +65,13 @@
   function puces(l) { return O.h("ul", {}, l.map(function (t) { return O.h("li", {}, t); })); }
 
   window.PAGES = window.PAGES || {};
-  PAGES.methode = { nom: "Comment ça marche", rendre: function (zone) {
-    var a = exemple(), b = K.bce;
+  PAGES.methode = { nom: "Comment ça marche", rendre: function (zone, args) {
+    var a = exemple(), b = K.bce, mentions = O.demo ? droitsDemo() : droits();
     O.ajouter(zone, O.h("div", { class: "methode", style: { marginTop: "0" } },
       O.h("div", { class: "introduction" }, O.h("p", { class: "verdict" }, "Un chiffre qui surprend fait bouger une devise, puis le marché l'oublie. Rémanence mesure cette surprise, la compare aux autres, et suit ce qu'il en reste jour après jour.")),
       O.pan("c3", "1. La surprise", null, O.h("p", {}, "Le chiffre publié ce jour-là, moins le chiffre attendu."),
-        a ? O.h("p", {}, "Exemple : inflation sous-jacente américaine, " + O.periode(a.periode) + ". Publié ", O.h("b", {}, O.valeur(a, a.valeur)), ", attendu ", O.h("b", {}, O.valeur(a, a.attendu)), ".") : null,
-        O.h("p", {}, "Le consensus des économistes est payant. La valeur attendue vient donc de la Fed de Cleveland et de GDPNow pour l'inflation et le PIB américains, et partout ailleurs d'une prévision calculée avec les seuls chiffres déjà publiés.")),
+        a ? O.h("p", {}, "Exemple : " + (O.demo ? "inflation de la zone euro, " : "inflation sous-jacente américaine, ") + O.periode(a.periode) + ". Publié ", O.h("b", {}, O.valeur(a, a.valeur)), ", attendu ", O.h("b", {}, O.valeur(a, a.attendu)), ".") : null,
+        O.h("p", {}, O.demo ? "Le consensus des économistes est payant. La valeur attendue vient donc d'une prévision calculée avec les seuls chiffres déjà publiés. La version complète utilise aussi la Fed de Cleveland et GDPNow pour l'inflation et le PIB américains." : "Le consensus des économistes est payant. La valeur attendue vient donc de la Fed de Cleveland et de GDPNow pour l'inflation et le PIB américains, et partout ailleurs d'une prévision calculée avec les seuls chiffres déjà publiés.")),
       O.pan("c3", "2. Une échelle commune", null, O.h("p", {}, "La surprise est divisée par la taille habituelle des surprises passées du même chiffre."),
         a ? O.h("p", {}, "Dans l'exemple, une surprise habituelle vaut " + O.n(a.amplitude, 2) + " pt. Celle-ci vaut donc ", O.h("b", { class: O.classe(a.z) }, O.signe(a.z, 1) + " écart type"), ".") : null,
         O.h("p", {}, "Le signe + veut toujours dire favorable à la devise. Un chômage plus haut que prévu donne un signe −.")),
@@ -65,16 +80,20 @@
       O.pan("c3", "4. Le score", null, O.h("p", {}, "Le score d'une devise additionne les effets encore présents. Les cinq types d'annonces pèsent autant."),
         O.h("p", {}, "Le total est ramené à son amplitude habituelle : 1 est courant, 2 est rare. Le score d'une paire est l'écart entre ses deux devises.")),
       O.pan("c6", "Ce qu'il reste d'une surprise", O.h("span", { class: "petit" }, "selon les jours ouvrés écoulés"), decroissance()),
-      O.pan("c6", "L'heure du cours change tout", O.h("span", { class: "petit" }, "mouvement du dollar pour une surprise américaine d'un écart type"), heure(),
-        O.h("p", { style: { margin: "8px 0 0" } }, "Le fixing de la BCE est relevé vers 14 h 15, un quart d'heure avant les chiffres américains de 14 h 30 : il ne voit presque rien le jour même et rattrape le lendemain. Le modèle utilise donc le cours de la Réserve fédérale, relevé à midi à New York. Mesuré sur " + b.h10[0].n + " annonces.")),
+      O.pan("c6", "L'heure du cours change tout", O.demo ? null : O.h("span", { class: "petit" }, "mouvement du dollar pour une surprise américaine d'un écart type"), O.demo ? null : heure(),
+        O.h("p", { style: { margin: "8px 0 0" } }, "Le fixing de la BCE est relevé vers 14 h 15, un quart d'heure avant les chiffres américains de 14 h 30 : il ne voit presque rien le jour même et rattrape le lendemain. Le modèle utilise donc le cours de la Réserve fédérale, relevé à midi à New York." + (O.demo ? "" : " Mesuré sur " + b.h10[0].n + " annonces.")),
+        O.demo ? O.h("p", {}, "La mesure de cet écart utilise l'inflation et l'emploi américains, qui ne sont pas librement republiables : elle n'apparaît que dans la version complète.") : null),
       O.pan("c6", "Aucune information du futur", null, O.h("p", {}, "Des tests automatiques le vérifient :"),
         puces(["on détruit toutes les données postérieures à une date : les scores d'avant doivent rester identiques ;", "on recalcule tout comme si l'on était à une date passée : on doit retrouver le même score ;", "aucune annonce n'entre dans un cours relevé avant son heure de publication ;", "les chiffres sont ceux du jour de l'annonce quand ils existent, pas les versions révisées."])),
+      O.demo ? O.pan("c6", "La version complète", null, O.h("p", {}, "Elle ajoute les données absentes de la démo, que votre ordinateur télécharge directement chez chaque organisme, et un bouton pour les mettre à jour."),
+        O.h("p", {}, "Elle est gratuite et s'installe depuis ", O.h("a", { href: O.demo.depot, target: "_blank", rel: "noopener" }, "GitHub"), "."), O.h("p", {}, "Cette démo ne se met pas à jour seule : ses données sont arrêtées au " + O.demo.arreteAu + ".")) :
       O.pan("c6", "Mettre à jour", null, O.h("p", {}, "Lancée par le fichier Windows, l'application affiche un bouton « Mettre à jour » en haut à droite. Il interroge les sources officielles puis refait tous les calculs."),
         O.h("p", {}, "Si une source ne répond pas, la dernière copie reste en place et c'est signalé plus bas. Aucun chiffre n'est inventé pour boucher un trou."), O.h("p", {}, "Aucune clé n'est nécessaire.")),
       qualite(), prix(),
       O.pan("c6", "Les limites", null, puces(["Une prévision calculée n'est pas un consensus. Une partie des surprises était sans doute déjà dans les cours.", "Les cours sont relevés une fois par jour. La réaction des premières minutes est mêlée au reste de la journée.",
-        "ALFRED (Fed de Saint-Louis) n'est pas utilisé : ses conditions interdisent de stocker les données. Les premières publications américaines viennent des Fed de Philadelphie, de Cleveland et d'Atlanta, et de l'OCDE.",
+        "ALFRED (Fed de Saint-Louis) n'est pas utilisé : ses conditions interdisent de stocker les données. " + (O.demo ? "Dans la version complète, les" : "Les") + " premières publications américaines viennent des Fed de Philadelphie, de Cleveland et d'Atlanta, et de l'OCDE.",
         "Pour le Canada et la Nouvelle-Zélande, seules les décisions qui changent le taux sont connues : leurs banques centrales refusent la lecture automatique de leur site.", "Le Japon, la Suisse et les dollars canadien, australien et néo-zélandais ont moins de dates exactes que les États-Unis et l'Europe.", "Ce n'est pas un conseil d'investissement."])),
-      droits()));
+      O.demo ? retirees() : null, mentions));
+    if (args && args[0] === "sources") mentions.scrollIntoView();
   } };
 })();

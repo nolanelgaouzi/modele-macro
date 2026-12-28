@@ -1,0 +1,19 @@
+/* Styles propres à la démo en ligne : l'application installée ne charge pas ce fichier. */
+.bandeau { margin: 0; padding: 5px 14px; background: var(--plan); color: var(--texte-2); font-size: 12.5px; }
+.pied { padding: 0 20px 28px; color: var(--texte-3); font-size: 12px; }
+.pied p { margin: 0 0 6px; max-width: 150ch; }
+.publies .defile { max-width: 620px; margin: 2px 0 10px; }
+.publies .note { max-width: none; }
+.mentions { scroll-margin-top: 56px; }
+.etroit { display: none; }
+@media (max-width: 640px) {
+  .etroit { display: block; margin-top: 10px; }
+  /* Un reflet au bord d'un tableau signale qu'il se fait défiler. */
+  .defile {
+    background:
+      linear-gradient(90deg, var(--plan) 50%, transparent) 0 0 / 44px 100% no-repeat local,
+      linear-gradient(270deg, var(--plan) 50%, transparent) 100% 0 / 44px 100% no-repeat local,
+      linear-gradient(90deg, rgba(163, 190, 195, .38), transparent) 0 0 / 16px 100% no-repeat scroll,
+      linear-gradient(270deg, rgba(163, 190, 195, .38), transparent) 100% 0 / 16px 100% no-repeat scroll;
+  }
+}

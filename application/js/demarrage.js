@@ -3,7 +3,8 @@
   "use strict";
   var FICHIERS = ["reglages", "scores", "evenements", "reactions", "prix", "essai", "controle"];
   var SCRIPTS = ["calculs", "outils", "graphes", "page_tableau", "page_carte", "page_reactions", "page_paire", "page_simulateur", "page_essai", "page_methode", "application"];
-  var D = window.DONNEES || {};
+  var D = window.DONNEES || {}, demo = document.documentElement.hasAttribute("data-demo");
+  if (demo) FICHIERS.push("demo");
   if (FICHIERS.every(function (f) { return D[f]; })) {
     SCRIPTS.forEach(function (n) { var s = document.createElement("script"); s.src = "js/" + n + ".js"; s.async = false; document.body.appendChild(s); });
     return;
@@ -18,6 +19,7 @@
     zone.textContent = ""; zone.appendChild(s);
     return s;
   }
+  if (demo) { ecran("La démo ne s'est pas chargée en entier", ["Rechargez la page. Si cela recommence, réessayez dans quelques minutes."]); return; }
   document.title = "Premier lancement, Rémanence";
 
   function sansServeur() {

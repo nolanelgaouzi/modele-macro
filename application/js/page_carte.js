@@ -47,7 +47,7 @@
           for (var k = 0; k < n; k++) { var v = valeur(d, k); c.fillStyle = v === null ? "#16292f" : O.couleur(v, 1.5); c.fillRect(g + k * l, i * 24, l + .6, 22); }
         });
         c.fillStyle = "#83a0a5"; c.font = "400 12px Archivo, sans-serif";
-        for (var a = 2006; a * 12 <= fin; a += w > 900 ? 2 : 4) c.fillText(a, g + (a * 12 - debut) * l, 8 * 24 + 12);
+        for (var a = 2006; a * 12 <= fin; a += w > 900 ? 2 : 4) if (!O.demo || g + (a * 12 - debut) * l + 28 <= w) c.fillText(a, g + (a * 12 - debut) * l, 8 * 24 + 12);
         if (survol) { c.strokeStyle = "#f2f8f6"; c.lineWidth = 1.5; c.strokeRect(g + survol.k * l - 1, survol.i * 24 - .5, Math.max(l, 3) + 2, 23); }
       }
       peindre();
@@ -67,6 +67,8 @@
     var mode = "derniere", choix = ["EUR", "inflation"], grille = O.h("div", { class: "carte" }), cote = O.h("div", { style: { display: "contents" } }), tout = {};
     R.devises.forEach(function (d) { cats.forEach(function (c) { tout[d + c] = salves(d, c); }); });
     var echelleUnite = O.h("span");
+    var sansDate = [];
+    if (O.demo) R.devises.forEach(function (d) { cats.forEach(function (c) { if (!tout[d + c].length && !O.toutRetire(d, c)) sansDate.push(R.categories[c].toLowerCase() + " " + d); }); });
     function peindre() {
       var M = MODES[mode];
       echelleUnite.textContent = M.unite;
@@ -77,7 +79,7 @@
         grille.appendChild(O.h("div", { class: "lig" }, O.h("b", {}, d), O.h("span", {}, R.noms[d])));
         cats.forEach(function (c) {
           var s = tout[d + c];
-          if (!s.length) { grille.appendChild(O.h("div", { class: "case vide" }, O.h("span", { class: "petit" }, "pas de donnée datée"))); return; }
+          if (!s.length) { grille.appendChild(O.h("div", { class: "case vide" }, O.h("span", { class: "petit" }, O.toutRetire(d, c) ? "non republiable" : "pas de donnée datée"))); return; }
           var v = M.f(s, d), dernier = s[s.length - 1], b = O.h("button", { class: "case", type: "button", "aria-pressed": String(choix[0] === d && choix[1] === c),
             style: { background: O.couleur(v, M.max), color: O.encre(v, M.max) }, "aria-label": d + ", " + R.categories[c] + " : " + O.signe(v, 1) },
             O.h("div", { class: "z" }, O.signe(v, 1), O.h("small", {}, dernier.a[0].ind.categorie === "taux" ? O.jourCourt(S.jours[dernier.entree]) : O.periode(dernier.a[0].periode))),
@@ -92,11 +94,15 @@
     }
     function montrer() { cote.textContent = ""; cote.appendChild(detail(choix[0], choix[1])); }
     var degrade = "linear-gradient(90deg,#6d8cf2,#2b4149,#e0a526)", placeFrise = O.h("div");
-    function peindreFrise(c) { placeFrise.textContent = ""; placeFrise.appendChild(frise(c)); }
+    function peindreFrise(c) {
+      var refus = O.refus("toutes", c), manque = O.retireesPour(c);
+      placeFrise.textContent = ""; placeFrise.appendChild(refus ? O.h("p", { class: "note" }, refus) : frise(c));
+      if (!refus && manque.length) placeFrise.appendChild(O.h("p", { class: "note" }, "Non republiable, donc absent de la démo : " + manque.join(", ") + "."));
+    }
     O.ajouter(zone, O.h("div", { class: "pavage" },
       O.pan("c8", "Surprises par pays et par type d'annonce", O.choix(Object.keys(MODES).map(function (k) { return [k, MODES[k].nom]; }), mode, function (m) { mode = m; peindre(); }, "Mesure affichée"),
         O.h("div", { class: "echelle", style: { marginBottom: "9px" } }, O.h("span", {}, "défavorable à la devise"), O.h("i", { style: { background: degrade } }), O.h("span", {}, "favorable,"), echelleUnite, O.h("span", { style: { marginLeft: "12px" } }, "Sous chaque chiffre : les douze dernières surprises, la plus récente à droite.")),
-        grille),
+        grille, O.demo ? O.h("p", { class: "note etroit" }, "Cases hachurées : données non republiables, donc absentes de la démo" + (sansDate.length ? ", sauf " + sansDate.join(", ") + " (pas de donnée datée)" : "") + ".") : null),
       cote,
       O.pan("c12", "Vingt ans de surprises, moyenne sur trois mois", O.choix([["toutes", "Toutes"]].concat(cats.map(function (c) { return [c, R.categories[c]]; })), "inflation", peindreFrise, "Type d'annonce"), placeFrise)));
     peindre(); montrer(); peindreFrise("inflation");

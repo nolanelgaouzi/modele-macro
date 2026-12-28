@@ -9,5 +9,7 @@ donnees/cache/
 donnees/instantane/
 application/donnees/
 donnees/journal/
+# site de démonstration, construit par GitHub Actions
+site/
 *.log
 .DS_Store
