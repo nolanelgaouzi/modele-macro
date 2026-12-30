@@ -2,7 +2,7 @@
 (function () {
   "use strict";
   var FICHIERS = ["reglages", "scores", "evenements", "reactions", "prix", "essai", "controle"];
-  var SCRIPTS = ["calculs", "outils", "graphes", "page_tableau", "page_carte", "page_reactions", "page_paire", "page_simulateur", "page_essai", "page_methode", "application"];
+  var SCRIPTS = ["calculs", "calculs_idees", "outils", "graphes", "page_tableau", "page_carte", "page_reactions", "page_paire", "page_simulateur", "page_idees", "page_essai", "page_methode", "application"];
   var D = window.DONNEES || {}, demo = document.documentElement.hasAttribute("data-demo");
   var zone = document.getElementById("contenu");
   if (demo) FICHIERS.push("demo");

@@ -10,23 +10,27 @@ from datetime import date
 
 import pytest
 
-from remanence import demo, droits, export, instantane
+from remanence import demo, droits, export, instantane, journal
 from remanence.chemins import APPLICATION, LIVREES, RACINE, SORTIE_APP
 from remanence.indicateurs import INDICATEURS
+from test_ecran_idees import afficher
 
+SECRET = "PHRASE-SECRETE-DU-JOURNAL"
 INTERDITES = [s for s in droits.ORIGINES if not droits.republiable(s)]
 
 
 @pytest.fixture(scope="module")
 def modele_de_site(tmp_path_factory):
     """Le site, construit une fois. L'application locale ne doit recevoir aucun fichier."""
-    racine, avant = tmp_path_factory.mktemp("demo"), export.SORTIE_APP
-    export.SORTIE_APP = racine / "application"
+    racine, avant, avant_journal = tmp_path_factory.mktemp("demo"), export.SORTIE_APP, journal.JOURNAL
+    export.SORTIE_APP, journal.JOURNAL = racine / "application", racine / "journal"
+    journal.JOURNAL.mkdir()
+    (journal.JOURNAL / "journal.jsonl").write_text(SECRET, encoding="utf-8")  # un journal rempli, qui ne doit pas partir
     try:
         demo.construire(racine / "site", dire=lambda *a: None)
         assert not export.SORTIE_APP.exists()
     finally:
-        export.SORTIE_APP = avant
+        export.SORTIE_APP, journal.JOURNAL = avant, avant_journal
     return racine / "site"
 
 
@@ -239,3 +243,31 @@ def test_l_application_installee_ne_sait_rien_de_la_demo():
     assert "demo" not in page.lower() and "bandeau" not in page and "og:" not in page
     assert not (SORTIE_APP / "demo.js").exists()
     assert json.dumps(sorted(demo.CLES)) == json.dumps(sorted(re.findall(r'donnees/(\w+)\.js', page)))
+
+
+# --- l'écran « Préparer une idée » dans la démo ------------------------------------
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="Node n'est pas installé")
+@pytest.mark.parametrize("protocole", ["https:", "http:"])
+def test_l_ecran_des_idees_fonctionne_sans_rien_enregistrer(modele_de_site, protocole):
+    e = afficher(modele_de_site, protocole)
+    assert e["appels"] == [], "ni appel au serveur local, ni stockage dans le navigateur"
+    assert e["bouton"]["inactif"] and "réservé à la version complète" in e["bouton"]["texte"]
+    assert "Dans cette démo, rien n'est enregistré" in e["texte"]
+    assert "5 882 €" in e["comptes"], "le risque se calcule avec les données de la démo"
+    assert 1 <= len(e["fiches"]) <= 2 and e["exemples"] == ["exemple"] * len(e["fiches"])
+    assert "Trop peu d'idées pour conclure" in e["texte"] and "date non connue" in e["texte"]
+    rendement = demo._lire(modele_de_site, "demo")["publies"]["lignes"][0][2].replace("\u00a0", " ").removeprefix("−")
+    assert f"le modèle perd {rendement} par an depuis 2022" in e["rappel"], "le chiffre publié, celui de la version complète"
+
+
+def test_le_journal_n_est_jamais_dans_la_demo(site):
+    """Même avec un journal rempli sur l'ordinateur, rien n'en part. Et un journal glissé dans le site le bloque."""
+    fichiers = [f for f in site.rglob("*") if f.is_file()]
+    assert len(fichiers) > 20 and not [f for f in fichiers if "journal" in f.name or "agenda" in f.name or f.suffix == ".jsonl"]
+    assert not [f for f in fichiers if SECRET.encode() in f.read_bytes()]
+    code = (RACINE / "remanence" / "demo.py").read_text(encoding="utf-8")
+    assert "journal" not in code.lower() and "agenda" not in code.lower(), "la construction ne connaît même pas ces fichiers"
+    (site / "donnees" / "journal.jsonl").write_text(SECRET, encoding="utf-8")
+    assert "fichier imprévu : donnees/journal.jsonl" in demo.controler(site)

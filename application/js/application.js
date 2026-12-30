@@ -1,7 +1,7 @@
 /* Navigation entre écrans, état des données, mise à jour. */
 (function () {
   "use strict";
-  var ordre = ["tableau", "carte", "reactions", "paire", "simulateur", "essai", "methode"], R = DONNEES.reglages;
+  var ordre = ["tableau", "carte", "reactions", "paire", "simulateur", "idees", "essai", "methode"], R = DONNEES.reglages;
   var menu = document.querySelector(".menu"), zone = document.getElementById("contenu");
   ordre.filter(function (p) { return window.PAGES[p]; }).forEach(function (p) { menu.appendChild(O.h("a", { href: "#" + p, "data-p": p }, PAGES[p].nom)); });
 

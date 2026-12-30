@@ -18,7 +18,7 @@ body {
   font-variant-numeric: tabular-nums lining-nums; -webkit-font-smoothing: antialiased;
 }
 a { color: inherit; }
-button, select, input { font: inherit; font-stretch: inherit; color: inherit; }
+button, select, input, textarea { font: inherit; font-stretch: inherit; color: inherit; }
 :focus-visible { outline: 2px solid var(--plus-vif); outline-offset: 2px; border-radius: 2px; }
 main:focus-visible { outline: none; } /* le contour suit les boutons et les liens, pas la page entière */
 .evitement { position: absolute; left: -999px; }
@@ -153,3 +153,54 @@ tbody tr.lien { cursor: pointer; } tbody tr.lien:hover td { background: var(--pl
 @media (prefers-reduced-motion: no-preference) { .avancee i { animation: avancee 2.4s ease-out infinite; } }
 @keyframes avancee { from { transform: translateX(-100%); } to { transform: translateX(290%); } }
 .manque { margin: 0 0 4px; }
+
+/* Préparer une idée. Jaune : dans votre sens. Bleu : contre vous. */
+textarea, .saisie input { background: var(--fond); border: 1px solid var(--trait); border-radius: 4px; padding: 7px 9px; width: 100%; }
+textarea { resize: vertical; min-height: 54px; line-height: 1.45; } textarea::placeholder { color: var(--texte-3); opacity: 1; }
+textarea:hover, .saisie input:hover { border-color: var(--trait-2); }
+[aria-invalid="true"] { border-color: var(--tendance) !important; }
+.lien-bouton { background: none; border: 0; padding: 0; color: var(--texte-2); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; } .lien-bouton:hover { color: var(--texte); }
+.idees .introduction h1 { flex: none; }
+.commande { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: end; }
+.commande select { font-size: 20px; font-weight: 640; font-stretch: 108%; padding: 4px 30px 4px 10px; }
+.commande .choix button { padding: 6px 11px; }
+.mon-idee .phrase { font-size: 15px; color: var(--texte); margin: 14px 0; line-height: 1.45; }
+.mon-idee > .champ + .champ { margin-top: 12px; } .mon-idee > .champ > label { font-size: 13px; color: var(--texte-2); }
+.rappel { margin: 0 0 6px; padding: 9px 12px; background: var(--plan-2); border-radius: 3px; color: var(--texte-2); } .rappel b { color: var(--texte); }
+.lecture { display: grid; grid-template-columns: minmax(0, 1fr) 74px 132px 104px; gap: 4px 16px; align-items: center; padding: 11px 0; border-top: 1px solid #1b323a; } .lecture:first-child { border-top: 0; }
+.lecture .quoi b { display: block; font-weight: 600; } .lecture .valeur { font-size: 19px; font-weight: 620; text-align: right; white-space: nowrap; }
+.avis { white-space: nowrap; font-weight: 600; color: var(--texte-2); } .avis.pour { color: var(--plus-vif); } .avis.contre { color: var(--moins-vif); }
+.jauge { position: relative; height: 16px; } .jauge::before { content: ""; position: absolute; inset: 7px 0; background: var(--trait); }
+.jauge i { position: absolute; left: 36%; width: 28%; top: 3px; bottom: 3px; background: var(--neutre); border-radius: 2px; }
+.jauge b { position: absolute; top: 1px; bottom: 1px; width: 5px; margin-left: -2.5px; border-radius: 2px; background: var(--texte); } .jauge b.pour { background: var(--plus); } .jauge b.contre { background: var(--moins); }
+.donnees { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: 6px 40px; } .donnees h3 { margin: 11px 0 6px; } .donnees > div > .petit { margin: 8px 0 0; }
+.suite { border-top: 1px solid var(--trait); margin-top: 12px; padding-top: 13px; } .suite > .petit { margin: 10px 0 0; } .suite .deux { gap: 10px 40px; margin-top: 7px; }
+.agenda { list-style: none; margin: 3px 0 0; padding: 0; font-stretch: var(--etroit); } .agenda li { display: grid; grid-template-columns: 128px minmax(0, 1fr); gap: 10px; padding: 4px 0; border-top: 1px solid #1b323a; } .agenda .inconnue { color: var(--texte-3); }
+.nombres { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.saisie { display: flex; align-items: center; background: var(--fond); border: 1px solid var(--trait); border-radius: 4px; } .saisie:focus-within { border-color: var(--trait-2); } .saisie:has([aria-invalid="true"]) { border-color: var(--tendance); }
+.saisie input { border: 0; background: none; font-size: 18px; font-weight: 600; min-width: 0; padding: 5px 4px 5px 10px; } .saisie i { font-style: normal; color: var(--texte-3); font-size: 12px; font-stretch: var(--etroit); padding-right: 9px; white-space: nowrap; }
+.mon-risque { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) minmax(0, 1fr); gap: 12px 26px; align-items: start; } .mon-risque .petit { margin: 9px 0 0; } .faux { color: var(--plus-vif); margin: 7px 0 0; } .faux:empty, .dit:empty { display: none; }
+.comptes { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; } .comptes > div { background: var(--plan-2); border-radius: 3px; padding: 9px 12px 10px; } .comptes b { display: block; font-size: 24px; font-weight: 620; line-height: 1.25; } .comptes span { color: var(--texte-2); font-stretch: var(--etroit); }
+.comptes .pire b { color: #ea9474; } .mon-risque .alerte { margin: 0; } .mon-risque .alerte + .alerte, .mon-risque [role="status"]:not(:empty) + .alerte { margin-top: 8px; }
+.bouton.principal { background: var(--plus); border-color: var(--plus); color: #10191a; font-weight: 640; font-size: 15px; padding: 9px 18px; } .bouton.principal:hover { background: var(--plus-vif); border-color: var(--plus-vif); }
+.bouton.principal:disabled { background: var(--plan-2); border-color: var(--trait); color: var(--texte-2); cursor: default; opacity: 1; }
+.enregistrer { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 28px; align-items: center; padding-bottom: 14px; margin-bottom: 14px; border-bottom: 1px solid var(--trait); } .enregistrer .note { margin-top: 4px; } .dit { margin: 8px 0 0; max-width: 34ch; }
+.journal { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 10px 34px; align-items: start; margin-bottom: 10px; }
+.idee { background: var(--plan-2); border-radius: 3px; margin-bottom: 4px; }
+.idee summary { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto minmax(0, 190px) 96px; gap: 4px 14px; align-items: center; padding: 9px 12px; cursor: pointer; list-style: none; } .idee summary::-webkit-details-marker { display: none; }
+.idee summary::before { content: ""; width: 7px; height: 7px; border: solid var(--texte-3); border-width: 0 1.6px 1.6px 0; transform: rotate(-45deg); } .idee[open] summary::before { transform: rotate(45deg); }
+.idee .quoi { grid-column: 2; } .idee .quoi b { display: block; font-weight: 600; } .idee .exemple { grid-column: 3; background: var(--neutre); color: var(--texte); }
+.etat-idee { grid-column: 4; color: var(--texte-2); font-stretch: var(--etroit); } .resultat { grid-column: 5; text-align: right; font-size: 16px; white-space: nowrap; }
+.idee .corps { padding: 4px 12px 14px 40px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 10px 30px; }
+.idee dl { margin: 0; } .idee dt { color: var(--texte-3); font-size: 12px; font-stretch: var(--etroit); } .idee dd { margin: 0 0 9px; overflow-wrap: anywhere; }
+.detail-resultat { display: flex; flex-wrap: wrap; gap: 3px 18px; margin: 8px 0; color: var(--texte-2); } .cloture { margin-top: 12px; } .cloture .petit { margin: 5px 0 8px; }
+.bilan .conclusion { margin: 8px 0; } .bilan .conclusion b { display: block; font-size: 17px; font-weight: 620; } .bilan .conclusion span { color: var(--texte-2); } .bilan table { margin: 12px 0 8px; } .bilan td .petit { white-space: normal; }
+.avance { height: 5px; background: var(--plan-2); border-radius: 3px; overflow: hidden; } .avance i { display: block; height: 100%; background: var(--texte-3); } .avance i[hidden] { display: none; }
+@media (max-width: 1100px) { .journal, .donnees { grid-template-columns: minmax(0, 1fr); } .mon-risque { grid-template-columns: 1fr 1fr; } .mon-risque > :last-child { grid-column: 1 / -1; } }
+@media (max-width: 640px) {
+  textarea, .saisie input { font-size: 16px; } /* en dessous, un téléphone agrandit la page au moment d'écrire */
+  .lecture { grid-template-columns: minmax(0, 1fr) auto; } .lecture .quoi { grid-column: 1; } .lecture .valeur { grid-column: 2; align-self: start; } .lecture .jauge { grid-column: 1; }
+  .nombres { grid-template-columns: 1fr 1fr; } .nombres .champ:first-child { grid-column: 1 / -1; } .commande .choix button { padding: 9px 11px; } .comptes b { font-size: 21px; }
+  .mon-risque, .enregistrer { grid-template-columns: 1fr; } .bouton.principal { width: 100%; padding: 12px; } .dit { max-width: none; }
+  .idee summary { grid-template-columns: 14px minmax(0, 1fr) auto; } .idee .quoi { grid-column: 2; } .idee .resultat { grid-column: 3; grid-row: 1; } .idee .etat-idee { grid-column: 2; grid-row: 2; } .idee .exemple { grid-column: 3; grid-row: 2; justify-self: end; } .idee .corps { grid-template-columns: 1fr; padding-left: 12px; }
+}
