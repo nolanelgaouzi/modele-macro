@@ -2,171 +2,175 @@
  "prix": {
   "2a_EUR": {
    "etat": "a_jour",
-   "recupere": "2026-12-22T16:30:06Z",
-   "derniere": "2026-12-21"
+   "recupere": "2026-12-30T12:00:14Z",
+   "derniere": "2026-12-29"
   },
   "2a_USD": {
    "etat": "a_jour",
-   "recupere": "2026-12-22T16:30:06Z",
-   "derniere": "2026-12-18"
+   "recupere": "2026-12-30T12:00:10Z",
+   "derniere": "2026-12-28"
   },
   "changes_h10": {
    "etat": "a_jour",
-   "recupere": "2026-12-22T16:30:06Z",
-   "derniere": "2026-12-18"
+   "recupere": "2026-12-30T12:00:11Z",
+   "derniere": "2026-12-24"
   },
   "2a_AUD": {
    "etat": "a_jour",
-   "recupere": "2026-12-22T16:30:06Z",
-   "derniere": "2026-12-16"
+   "recupere": "2026-12-30T12:00:12Z",
+   "derniere": "2026-12-23"
   },
   "2a_JPY": {
    "etat": "a_jour",
-   "recupere": "2026-12-22T16:30:06Z",
-   "derniere": "2026-12-21"
+   "recupere": "2026-12-30T12:00:11Z",
+   "derniere": "2026-12-25"
   },
   "taux_directeurs": {
-   "etat": "a_jour",
+   "etat": "ancienne_copie",
    "recupere": "2026-12-22T16:30:06Z",
-   "derniere": "2026-12-15"
+   "derniere": "2026-12-15",
+   "erreur": "SourceIndisponible : stats.bis.org : HTTP 503 (https://stats.bis.org/api/v1/data/WS_CBPOL/D.US+XM+GB+JP+CH+CA+AU+NZ/all?format=csv&startPeriod=1999-01-01&detail"
   },
   "changes_bce": {
    "etat": "a_jour",
-   "recupere": "2026-12-22T16:30:06Z",
-   "derniere": "2026-12-22"
+   "recupere": "2026-12-30T12:00:10Z",
+   "derniere": "2026-12-29"
   }
  },
  "annonces": {
   "USD.taux": {
    "etat": "a_jour",
-   "recupere": "2026-12-22T16:30:10Z",
+   "recupere": "2026-12-30T12:00:32Z",
    "derniere": "2026-12-09"
   },
   "EUR.cpi": {
    "etat": "a_jour",
-   "recupere": "2026-12-22T16:30:11Z",
+   "recupere": "2026-12-30T12:00:34Z",
    "derniere": "2026-11"
   },
   "EUR.chomage": {
    "etat": "a_jour",
-   "recupere": "2026-12-22T16:30:12Z",
+   "recupere": "2026-12-30T12:00:34Z",
    "derniere": "2026-10"
   },
   "EUR.pib": {
    "etat": "a_jour",
-   "recupere": "2026-12-22T16:30:13Z",
+   "recupere": "2026-12-30T12:00:34Z",
    "derniere": "2026Q3"
   },
   "EUR.production": {
    "etat": "a_jour",
-   "recupere": "2026-12-22T16:30:14Z",
+   "recupere": "2026-12-30T12:00:34Z",
    "derniere": "2026-10"
   },
   "EUR.ventes": {
    "etat": "a_jour",
-   "recupere": "2026-12-22T16:30:14Z",
+   "recupere": "2026-12-30T12:00:34Z",
    "derniere": "2026-10"
   },
   "GBP.cpi": {
    "etat": "a_jour",
-   "recupere": "2026-12-22T16:30:18Z",
+   "recupere": "2026-12-30T12:00:36Z",
    "derniere": "2026-11"
   },
   "EUR.taux": {
    "etat": "a_jour",
-   "recupere": "2026-12-22T16:30:17Z",
+   "recupere": "2026-12-30T12:00:38Z",
    "derniere": "2026-12-17"
   },
   "GBP.pib": {
    "etat": "a_jour",
-   "recupere": "2026-12-22T16:30:23Z",
+   "recupere": "2026-12-30T12:00:40Z",
    "derniere": "2026Q3"
   },
   "JPY.cpi": {
    "etat": "a_jour",
-   "recupere": "2026-12-22T16:30:25Z",
+   "recupere": "2026-12-30T12:00:41Z",
    "derniere": "2026-11"
   },
   "GBP.chomage": {
    "etat": "a_jour",
-   "recupere": "2026-12-22T16:30:22Z",
+   "recupere": "2026-12-30T12:00:40Z",
    "derniere": "2026-09"
   },
   "JPY.chomage": {
    "etat": "a_jour",
-   "recupere": "2026-12-22T16:30:27Z",
+   "recupere": "2026-12-30T12:00:41Z",
    "derniere": "2026-10"
   },
   "JPY.pib": {
    "etat": "a_jour",
-   "recupere": "2026-12-22T16:30:27Z",
+   "recupere": "2026-12-30T12:00:42Z",
    "derniere": "2026Q3"
   },
   "CHF.pib": {
    "etat": "a_jour",
-   "recupere": "2026-12-22T16:30:30Z",
+   "recupere": "2026-12-30T12:00:41Z",
    "derniere": "2026Q3"
   },
   "CHF.cpi": {
    "etat": "a_jour",
-   "recupere": "2026-12-22T16:30:32Z",
+   "recupere": "2026-12-30T12:00:50Z",
    "derniere": "2026-11"
   },
   "AUD.cpi": {
-   "etat": "a_jour",
+   "etat": "ancienne_copie",
    "recupere": "2026-12-22T16:30:36Z",
-   "derniere": "2026Q3"
+   "derniere": "2026Q3",
+   "erreur": "SourceIndisponible : www.abs.gov.au : HTTP 503 (https://www.abs.gov.au/statistics/economy/price-indexes-and-inflation/consumer-price-index-australia)"
   },
   "AUD.pib": {
-   "etat": "a_jour",
+   "etat": "ancienne_copie",
    "recupere": "2026-12-22T16:30:37Z",
-   "derniere": "2026Q3"
+   "derniere": "2026Q3",
+   "erreur": "SourceIndisponible : www.abs.gov.au : HTTP 503 (https://www.abs.gov.au/statistics/economy/national-accounts/australian-national-accounts-national-income-expendi"
   },
   "AUD.chomage": {
-   "etat": "a_jour",
+   "etat": "ancienne_copie",
    "recupere": "2026-12-22T16:30:37Z",
-   "derniere": "2026-10"
+   "derniere": "2026-10",
+   "erreur": "SourceIndisponible : www.abs.gov.au : HTTP 503 (https://www.abs.gov.au/statistics/labour/employment-and-unemployment/labour-force-australia)"
   },
   "AUD.taux": {
    "etat": "a_jour",
-   "recupere": "2026-12-22T16:30:38Z",
+   "recupere": "2026-12-30T12:01:03Z",
    "derniere": "2026-12-08"
   },
   "NZD.cpi": {
    "etat": "a_jour",
-   "recupere": "2026-12-22T16:30:37Z",
+   "recupere": "2026-12-30T12:01:05Z",
    "derniere": "2026Q3"
   },
   "NZD.chomage": {
    "etat": "a_jour",
-   "recupere": "2026-12-22T16:30:37Z",
+   "recupere": "2026-12-30T12:01:08Z",
    "derniere": "2026Q3"
   },
   "NZD.taux": {
    "etat": "a_jour",
-   "recupere": "2026-12-22T16:30:38Z",
+   "recupere": "2026-12-30T12:01:04Z",
    "derniere": "2026-12-09"
   },
   "NZD.pib": {
    "etat": "a_jour",
-   "recupere": "2026-12-22T16:30:38Z",
+   "recupere": "2026-12-30T12:01:08Z",
    "derniere": "2026Q2"
   },
   "CAD.chomage": {
    "etat": "a_jour",
-   "recupere": "2026-12-22T16:30:35Z",
+   "recupere": "2026-12-30T12:01:02Z",
    "derniere": "2026-11"
   },
   "CAD.cpi": {
    "etat": "a_jour",
-   "recupere": "2026-12-22T16:30:34Z",
+   "recupere": "2026-12-30T12:01:02Z",
    "derniere": "2026-11"
   },
   "CAD.pib": {
    "etat": "a_jour",
-   "recupere": "2026-12-22T16:30:34Z",
+   "recupere": "2026-12-30T12:01:02Z",
    "derniere": "2026Q3"
   }
  },
- "genere": "2026-12-22T16:30:38Z"
+ "genere": "2026-12-30T12:01:11Z"
 }

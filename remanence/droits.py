@@ -41,11 +41,11 @@ SOURCES = {
         "OCDE", "premières publications de sept pays, indices de prix", True, "réutilisation libre, source à citer, droits de tiers réservés",
         "https://www.oecd.org/en/about/terms-conditions.html",
         "OECD (2026), Short-term economic statistics revisions and Consumer price indices (COICOP 2018), https://sdmx.oecd.org "
-        "(accessed on 22 December 2026). Adapted."),
+        "(accessed on 30 December 2026; Australian series on 22 December 2026). Adapted."),
     "bri": Source(
         "Banque des règlements internationaux", "taux directeurs", True, "réutilisation libre, BRI et banque centrale à citer, sans supplément de prix dans un produit payant",
         "https://data.bis.org/help/legal",
-        "Source: BIS, Central bank policy rates (no endorsement by the BIS); national sources: Federal Reserve, ECB, Bank of England, Bank of Japan, "
+        "Source: BIS, Central bank policy rates, accessed on 22 December 2026 (no endorsement by the BIS); national sources: Federal Reserve, ECB, Bank of England, Bank of Japan, "
         "Swiss National Bank, Bank of Canada, Reserve Bank of Australia, Reserve Bank of New Zealand."),
     "mof": Source(
         "Ministère des Finances du Japon", "taux à 2 ans", True, "Public Data License 1.0, compatible CC BY 4.0",
@@ -61,7 +61,7 @@ SOURCES = {
         "This does not constitute an endorsement by Statistics Canada of this product."),
     "abs": Source(
         "Australian Bureau of Statistics", "dates de publication", True, "CC BY 4.0",
-        "https://www.abs.gov.au/website-privacy-copyright-and-disclaimer", "Based on Australian Bureau of Statistics data."),
+        "https://www.abs.gov.au/website-privacy-copyright-and-disclaimer", "Based on Australian Bureau of Statistics data, accessed on 22 December 2026."),
     "stats_nz": Source(
         "Stats NZ", "dates de publication", True, "CC BY 4.0", "https://www.stats.govt.nz/about-us/copyright/",
         "This work includes Stats NZ's data which are licensed by Stats NZ for reuse under the Creative Commons "

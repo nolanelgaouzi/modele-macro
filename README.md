@@ -60,15 +60,15 @@ Aucune clé n'est nécessaire.
 ### Ce que dit le test
 
 **Suivi comme une stratégie, le modèle ne gagne pas d'argent.** Les chiffres à jour sont dans l'écran
-« Test sur le passé ». Au 22 décembre 2026, après frais :
+« Test sur le passé ». Au 30 décembre 2026, après frais :
 
 | | Développement 2005-2021 | Vérification depuis 2022 |
 |---|---|---|
-| Rendement par an | -0,5 % | -2,3 % |
-| Sharpe | 0,00 | -0,27 |
+| Rendement par an | -0,5 % | -2,4 % |
+| Sharpe | 0,00 | -0,29 |
 | Sharpe du portage simple | 0,24 | 0,57 |
 | Perte du 15 janvier 2015 (abandon du cours plancher suisse) | -18,8 % | – |
-| Versions au hasard aussi bonnes ou meilleures | 26 % | 57 % |
+| Versions au hasard aussi bonnes ou meilleures | 27 % | 61 % |
 
 La réaction du jour même est pourtant nette pour l'inflation et l'emploi. Mais elle est déjà faite quand
 on peut agir : du lendemain à la cinquième séance, il ne reste rien de mesurable. Rémanence sert à lire la situation macro
@@ -196,15 +196,15 @@ The first start downloads part of the data from the official providers. Allow tw
 
 ### What the test says
 
-**Followed as a strategy, the model does not make money.** After costs, as of 22 December 2026:
+**Followed as a strategy, the model does not make money.** After costs, as of 30 December 2026:
 
 | | Development 2005-2021 | Final check since 2022 |
 |---|---|---|
-| Return per year | -0.5% | -2.3% |
-| Sharpe | 0.00 | -0.27 |
+| Return per year | -0.5% | -2.4% |
+| Sharpe | 0.00 | -0.29 |
 | Sharpe of simple carry | 0.24 | 0.57 |
 | Loss on 15 January 2015 (Swiss franc floor abandoned) | -18.8% | – |
-| Random versions doing as well or better | 26% | 57% |
+| Random versions doing as well or better | 27% | 61% |
 
 The same-day reaction to inflation and jobs surprises is clear, but it is over by the time you can trade. Rémanence
 helps read the macro picture, it does not give trading signals. The settings were fixed before the first backtest and
