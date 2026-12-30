@@ -2,6 +2,7 @@
 
 Règles suivies :
 * une seule requête à la fois par site, avec un délai minimal entre deux ;
+* quand un site demande une pause entre deux lectures, elle est toujours respectée ;
 * tout est mis en cache, rien n'est retéléchargé avant expiration ;
 * un refus (401, 403, 404) n'est jamais contourné ni répété.
 """
@@ -9,8 +10,10 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import threading
 import time
+from contextlib import contextmanager
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -26,10 +29,15 @@ DELAIS = {
     "sdmx.oecd.org": 3.0,
     "www150.statcan.gc.ca": 0.12,
     "www.abs.gov.au": 0.5,
-    "www.stats.govt.nz": 0.6,
     "ec.europa.eu": 0.5,
 }
 DELAI_DEFAUT = 0.4
+
+# Sites dont le fichier robots.txt demande une pause : nom à l'écran, secondes entre la fin d'une lecture et la suivante.
+PAUSES = {
+    "www.stats.govt.nz": ("Statistics NZ", 10),
+    "www.ecb.europa.eu": ("BCE", 5),
+}
 JOUR = 86400
 JAMAIS = 10**12
 
@@ -40,6 +48,7 @@ class SourceIndisponible(RuntimeError):
 
 _verrous: dict[str, threading.Lock] = {}
 _dernier: dict[str, float] = {}
+_etapes: dict[str, float | None] = {}  # site à pause en cours de lecture -> fin de la pause, ou None pendant la lecture
 _verrou_global = threading.Lock()
 _session = threading.local()
 journal: list[dict] = []
@@ -63,6 +72,67 @@ def _attendre(hote: str) -> None:
         _dernier[hote] = time.monotonic()
 
 
+@contextmanager
+def _tour(hote: str):
+    """Une lecture d'un site à pause. Les autres fils attendent leur tour, et la pause part de la fin de la lecture.
+
+    L'heure est aussi gardée sur le disque : fermer puis rouvrir l'application ne raccourcit pas la pause.
+    """
+    with _verrou_global:
+        verrou = _verrous.setdefault(hote, threading.Lock())
+    nom, pause = PAUSES[hote]
+    temoin = CACHE / hote / "derniere_lecture.txt"
+    with verrou:
+        reste = _dernier.get(hote, -math.inf) + pause - time.monotonic()
+        try:
+            reste = max(reste, min(pause, float(temoin.read_text()) + pause - time.time()))
+        except (OSError, ValueError):  # aucune lecture notée
+            pass
+        fin = time.monotonic() + reste
+        try:
+            if reste > 0:
+                _etapes[hote] = fin
+                print(f"  {nom} : pause de {pause} secondes entre deux lectures, demandée par ce site")
+                while (reste := fin - time.monotonic()) > 0:
+                    time.sleep(reste)
+            _etapes[hote] = None
+            yield
+        finally:
+            _dernier[hote] = time.monotonic()
+            _etapes.pop(hote, None)
+            try:
+                temoin.parent.mkdir(parents=True, exist_ok=True)
+                temoin.write_text(str(time.time()))
+            except OSError:  # disque plein ou protégé : la pause tient quand même tant que l'application est ouverte
+                pass
+
+
+def attente() -> str:
+    """Ce que l'application fait en ce moment sur un site à pause, pour l'écran. Vide s'il n'y a rien à en dire."""
+    etapes = _etapes.copy()
+    if not etapes:
+        return ""
+    hote = max(etapes, key=lambda h: etapes[h] or 0)  # la plus longue attente
+    if etapes[hote] is None:
+        return f"{PAUSES[hote][0]}, lecture en cours"
+    return f"{PAUSES[hote][0]}, prochaine lecture dans {max(1, math.ceil(etapes[hote] - time.monotonic()))} s (pause demandée par ce site)"
+
+
+def _lire(url: str, delai: int, entetes: dict | None, suivre: bool) -> requests.Response:
+    """Une requête, à son tour. Sur un site à pause, un renvoi vers une autre page compte comme une nouvelle lecture."""
+    for _ in range(6):
+        hote = urlsplit(url).netloc
+        if hote not in PAUSES:
+            _attendre(hote)
+            return _obtenir_session().get(url, timeout=delai, headers=entetes, allow_redirects=suivre)
+        with _tour(hote):
+            rep = _obtenir_session().get(url, timeout=delai, headers=entetes, allow_redirects=False)
+        if not (suivre and rep.is_redirect):
+            return rep
+        url = rep.next.url
+    raise requests.TooManyRedirects(url)
+
+
 def chemin_cache(url: str) -> Path:
     hote = urlsplit(url).netloc
     return CACHE / hote / (hashlib.sha256(url.encode()).hexdigest()[:24] + ".bin")
@@ -80,9 +150,8 @@ def telecharger(url: str, validite: float = JOUR, essais: int = 3, delai: int = 
     hote = urlsplit(url).netloc
     erreur = ""
     for essai in range(essais):
-        _attendre(hote)
         try:
-            rep = _obtenir_session().get(url, timeout=delai, headers=entetes, allow_redirects=suivre)
+            rep = _lire(url, delai, entetes, suivre)
         except requests.RequestException as exc:
             erreur = type(exc).__name__
             time.sleep(2 * (essai + 1))

@@ -13,6 +13,7 @@ from urllib.parse import unquote, urlsplit
 from . import agenda, instantane
 from .chemins import RACINE
 from .journal import Journal, Refus
+from .sources import http
 
 SITE = (RACINE / "application").resolve()
 PORT = 8737
@@ -31,7 +32,8 @@ class MiseAJour:
         self.erreur = ""
 
     def etat(self) -> dict:
-        return {"application": "remanence", "en_cours": self.en_cours, "message": self.message, "erreur": self.erreur}
+        pause = self.en_cours and http.attente()  # sans cela, une pause de dix secondes passerait pour un blocage
+        return {"application": "remanence", "en_cours": self.en_cours, "message": f"Mise à jour : {pause}" if pause else self.message, "erreur": self.erreur}
 
     def lancer(self) -> bool:
         with self.verrou:

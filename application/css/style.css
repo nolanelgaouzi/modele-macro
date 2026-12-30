@@ -35,6 +35,8 @@ main:focus-visible { outline: none; } /* le contour suit les boutons et les lien
 .menu a[aria-current] { color: var(--texte); background: var(--plan-2); box-shadow: inset 0 -2px var(--plus); border-radius: 4px 4px 0 0; }
 .etat { display: flex; align-items: center; gap: 10px; color: var(--texte-3); font-stretch: var(--etroit); white-space: nowrap; min-width: 0; margin-left: auto; }
 .etat .detail { overflow: hidden; text-overflow: ellipsis; } .etat .bouton { flex: none; }
+.avancement { position: fixed; inset: auto 0 0; z-index: 20; margin: 0; padding: 8px 14px; background: var(--fond); border-top: 2px solid var(--plus); }
+body:has(.avancement) { padding-bottom: 60px; }
 .bouton { background: var(--plan-2); border: 1px solid var(--trait); border-radius: 4px; padding: 4px 11px; cursor: pointer; }
 .bouton:hover { border-color: var(--trait-2); background: #1d3640; } .bouton:disabled { opacity: .55; cursor: progress; }
 

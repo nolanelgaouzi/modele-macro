@@ -21,6 +21,10 @@ NOMS = {"changes_h10": "Cours de change", "changes_bce": "Fixing de la BCE", "ta
 NOMS |= {f"2a_{d}": f"Taux à 2 ans ({d})" for d in prix.TAUX} | {c: f"{i.nom} ({i.devise})" for c, i in INDICATEURS.items()}
 
 
+# Séries dont les dates se lisent sur un site qui demande une pause entre deux lectures (voir http.PAUSES).
+A_PAUSES = ("EUR.taux", "NZD.cpi", "NZD.chomage", "NZD.pib")
+
+
 def _maintenant() -> str:
     return dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
@@ -110,8 +114,10 @@ def collecter(complet: bool = False, dire=print) -> instantane.Donnees:
         calendriers.DEPUIS = depuis
         for memo in (calendriers._gdpnow_memo, calendriers.statcan, evenements.eurostat.calendrier):
             memo.cache_clear()
-        with ThreadPoolExecutor(6) as ex:
-            return [x for x in ex.map(une, codes) if x is not None]
+        # les séries en pause ont leurs propres places : elles n'en prennent aucune aux autres sites
+        with ThreadPoolExecutor(6) as ex, ThreadPoolExecutor(len(A_PAUSES)) as lentes:
+            suivis = [(lentes if c in A_PAUSES else ex).submit(une, c) for c in codes]
+            return [x for x in (f.result() for f in suivis) if x is not None]
     # une série encore inconnue demande tout son historique ; pour les autres, les dernières semaines suffisent
     recents = [] if complet else [c for c in INDICATEURS if c in connus]
     lots = passer([c for c in INDICATEURS if c not in recents], None)

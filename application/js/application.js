@@ -24,7 +24,9 @@
   document.querySelector(".evitement").addEventListener("click", function (ev) { ev.preventDefault(); zone.focus({ preventScroll: true }); });
 
   var etat = document.getElementById("etat"), texte = O.h("span", { class: "detail" }, "Données du " + O.jour(O.iso(R.calculeAu)) + ", derniers cours le " + O.jourCourt(O.iso(R.dernierPrix)));
-  function dire(t) { texte.textContent = texte.title = t; }
+  /* L'avancement tient sur sa propre ligne, en bas de l'écran : dans l'en-tête, il serait coupé, et caché sur un téléphone. */
+  var avancement = O.h("p", { class: "avancement" });
+  function dire(t) { avancement.textContent = t; if (!avancement.parentNode) document.body.appendChild(avancement); }
   etat.appendChild(texte);
   if (!O.demo && /^http/.test(location.protocol)) {
     fetch("api/etat").then(function (r) { return r.ok ? r.json() : Promise.reject(); }).then(function () {
