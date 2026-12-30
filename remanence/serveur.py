@@ -10,11 +10,13 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import unquote, urlsplit
 
-from . import instantane
+from . import agenda, instantane
 from .chemins import RACINE
+from .journal import Journal, Refus
 
 SITE = (RACINE / "application").resolve()
 PORT = 8737
+TAILLE_MAX = 20_000  # octets reçus : une idée en fait moins de 3 000
 TYPES = {".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".html": "text/html; charset=utf-8",
          ".svg": "image/svg+xml", ".woff2": "font/woff2"}
 
@@ -50,6 +52,10 @@ class MiseAJour:
             d = collecter(dire=self._dire)
             self.message = "Mise à jour : calcul du modèle et du test"
             exporter(d, dire=self._dire)
+            try:
+                agenda.relever(dire=self._dire)
+            except Exception:  # les prochaines dates sont un complément : leur absence ne bloque rien
+                traceback.print_exc()
         except Exception as e:  # les anciennes données restent en place
             traceback.print_exc()
             cause = str(e) if isinstance(e, RuntimeError) else type(e).__name__
@@ -60,6 +66,7 @@ class MiseAJour:
 
 class Reponse(BaseHTTPRequestHandler):
     maj: MiseAJour
+    journal: Journal
     server_version = "Remanence"
     sys_version = ""
 
@@ -93,6 +100,10 @@ class Reponse(BaseHTTPRequestHandler):
         chemin = unquote(urlsplit(self.path).path)
         if chemin == "/api/etat":
             return self._json(200, self.maj.etat())
+        if chemin == "/api/journal":
+            return self._journal(self.journal.lire)
+        if chemin == "/api/agenda":
+            return self._json(200, agenda.lire())
         fichier = (SITE / (chemin.lstrip("/") or "index.html")).resolve()
         if not fichier.is_relative_to(SITE) or not fichier.is_file():
             return self._json(404, {"erreur": "introuvable"})
@@ -101,17 +112,44 @@ class Reponse(BaseHTTPRequestHandler):
 
     do_HEAD = do_GET
 
+    def _journal(self, action) -> None:
+        try:
+            self._json(200, {"lignes": action()})
+        except Refus as e:
+            self._json(400, {"erreur": str(e)})
+        except OSError as e:
+            traceback.print_exc()
+            self._json(500, {"erreur": f"Le dossier donnees/journal n'est pas accessible ({type(e).__name__}). Rien n'a été enregistré."})
+
+    def _recu(self):
+        """Corps JSON de la demande, ou None s'il est absent, trop long ou illisible."""
+        try:
+            taille = int(self.headers.get("Content-Length") or 0)
+            return json.loads(self.rfile.read(taille)) if 0 < taille <= TAILLE_MAX else None
+        except ValueError:
+            return None
+
     def do_POST(self):
         if not self._hote_local() or self.headers.get("X-Remanence") != "1":
             return self._json(403, {"erreur": "accès local uniquement"})
-        if urlsplit(self.path).path != "/api/actualiser":
-            return self._json(404, {"erreur": "introuvable"})
-        self._json(202, {"lancee": self.maj.lancer()})
+        chemin = urlsplit(self.path).path
+        if chemin == "/api/actualiser":
+            return self._json(202, {"lancee": self.maj.lancer()})
+        if chemin in ("/api/journal/idee", "/api/journal/cloture"):
+            recu = self._recu()
+            ecrire = self.journal.enregistrer if chemin.endswith("idee") else self.journal.cloturer
+            return self._journal(lambda: ecrire(recu))
+        if chemin == "/api/agenda":
+            try:
+                return self._json(200, agenda.relever())
+            except (RuntimeError, OSError) as e:
+                return self._json(502, {"erreur": str(e)})
+        self._json(404, {"erreur": "introuvable"})
 
 
-def creer(port: int = 0) -> ThreadingHTTPServer:
+def creer(port: int = 0, journal: Journal | None = None) -> ThreadingHTTPServer:
     """Serveur prêt à tourner sur l'adresse locale. port=0 : un port libre."""
-    classe = type("ReponseLocale", (Reponse,), {"maj": MiseAJour()})
+    classe = type("ReponseLocale", (Reponse,), {"maj": MiseAJour(), "journal": journal or Journal()})
     ThreadingHTTPServer.allow_reuse_address = False  # sous Windows, True laisserait deux serveurs sur le même port
     return ThreadingHTTPServer(("127.0.0.1", port), classe)
 

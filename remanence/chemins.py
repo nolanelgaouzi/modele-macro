@@ -8,3 +8,5 @@ LIVREES = DONNEES / "livrees"        # dans le dépôt : seulement ce qui est li
 INSTANTANE = DONNEES / "instantane"  # sur cet ordinateur seulement : la copie complète
 APPLICATION = RACINE / "application"
 SORTIE_APP = APPLICATION / "donnees"
+AGENDA = INSTANTANE / "agenda.json"  # dates officielles des prochaines annonces, hors du modèle
+JOURNAL = DONNEES / "journal"          # vos idées : sur cet ordinateur seulement, jamais dans git ni dans la démo
