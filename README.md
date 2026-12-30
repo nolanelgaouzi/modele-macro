@@ -24,13 +24,15 @@ Devises : dollar américain, euro, livre, yen, franc suisse, dollars canadien, a
 | --- | --- |
 | ![Simulateur : réaction passée du dollar à une surprise sur l'emploi](docs/images/simulateur.jpg) | ![Test sur le passé contre trois stratégies simples](docs/images/test-sur-le-passe.jpg) |
 
+![Préparer une idée : une paire, une direction, un cours de sortie fixé d'avance](docs/images/preparer-une-idee.jpg)
+
 ### Lancer
 
 **Windows** : double-cliquez sur `Lancer Remanence.bat`. La première fois, il installe le nécessaire dans le
 dossier `.venv` (il faut [Python 3.10 ou plus récent](https://www.python.org/downloads/)). Ensuite l'application
 s'ouvre dans le navigateur. Le bouton « Mettre à jour », en haut à droite, va chercher les derniers chiffres.
 
-**Au premier lancement, l'application télécharge une partie des données chez les organismes officiels.** Comptez deux à
+**Au premier lancement, l'application télécharge une partie des données chez les organismes officiels.** Comptez environ
 cinq minutes avec une connexion Internet. Leurs conditions ne permettent pas de les livrer ici.
 
 **macOS ou Linux** :
@@ -54,8 +56,13 @@ Aucune clé n'est nécessaire.
 | Réactions | mouvement moyen du jour même à 20 séances, avec intervalle à 90 % |
 | Paires | cours, score, écart de taux et annonces pour chaque paire |
 | Simulateur | une annonce, une surprise, et ce qui s'est passé dans les cas comparables, avec leur nombre |
+| Préparer une idée | votre avis sur une paire, ce que disent les données, la perte acceptée, puis un journal qui vérifie le résultat ; tout est en argent fictif |
 | Test sur le passé | résultat après frais, contre le portage, la tendance, un panier et le hasard |
 | Comment ça marche | la méthode, la qualité de chaque série, les limites |
+
+**Votre journal reste chez vous.** Les idées sont enregistrées dans `donnees/journal`, sur votre ordinateur. Une idée
+enregistrée ne se modifie plus : elle est comparée ensuite à la direction du modèle et au hasard. En dessous de
+30 idées terminées, l'application refuse de conclure.
 
 ### Ce que dit le test
 
@@ -179,6 +186,11 @@ on your computer.
 | --- | --- |
 | ![Simulator: past dollar reaction to a jobs surprise](docs/images/simulateur.jpg) | ![Backtest against three simple strategies](docs/images/test-sur-le-passe.jpg) |
 
+![Prepare an idea: a pair, a direction, an exit level set in advance](docs/images/preparer-une-idee.jpg)
+
+The “Préparer une idée” screen lets you write down a view on a pair, set the loss you accept, and check later whether you
+were right, against the model and against chance. It uses fictional money, and your journal stays on your computer.
+
 ### Run
 
 You need [Python 3.10+](https://www.python.org/downloads/) and an Internet connection. No key is required.
@@ -192,7 +204,7 @@ You need [Python 3.10+](https://www.python.org/downloads/) and an Internet conne
   .venv/bin/python -m remanence
   ```
 
-The first start downloads part of the data from the official providers. Allow two to five minutes.
+The first start downloads part of the data from the official providers. Allow about five minutes.
 
 ### What the test says
 
