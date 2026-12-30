@@ -89,9 +89,14 @@ def collecter(complet: bool = False, dire=print) -> instantane.Donnees:
 
     dire("Annonces")
 
+    def acquis(code):
+        """Annonces déjà connues : la copie locale, sinon les données livrées avec le projet."""
+        e = ancien.evenements if code in connus else instantane.lire(LIVREES).evenements
+        return e[e["indicateur"] == code]
+
     def une(code):
         try:
-            d = evenements.construire(code, bri, deux)
+            d = evenements.construire(code, bri, deux, acquis(code))
             derniere = d["periode"].iloc[-1]
             noter("annonces", code, "a_jour", derniere)
             dire(f"  {NOMS[code]} : {len(d)} annonces, dernière période {derniere}")
@@ -103,7 +108,7 @@ def collecter(complet: bool = False, dire=print) -> instantane.Donnees:
 
     def passer(codes, depuis):
         calendriers.DEPUIS = depuis
-        for memo in (calendriers._gdpnow_memo, calendriers.statcan, evenements.eurostat.communiques):
+        for memo in (calendriers._gdpnow_memo, calendriers.statcan, evenements.eurostat.calendrier):
             memo.cache_clear()
         with ThreadPoolExecutor(6) as ex:
             return [x for x in ex.map(une, codes) if x is not None]
@@ -115,7 +120,10 @@ def collecter(complet: bool = False, dire=print) -> instantane.Donnees:
     neuf = pd.concat(lots, ignore_index=True) if lots else None
     if neuf is None and premier:
         raise RuntimeError("aucune source ne répond, vérifiez la connexion Internet")
-    e = ancien.evenements if neuf is None else fusionner(None if ancien is None or complet else ancien.evenements, neuf)
+    garde = None if ancien is None else ancien.evenements
+    if complet and garde is not None and neuf is not None:  # tout reprendre, sauf les séries qui n'ont pas répondu
+        garde = garde[~garde["indicateur"].isin(neuf["indicateur"])]
+    e = garde if neuf is None else fusionner(garde, neuf)
     prov["genere"] = _maintenant()
     d = instantane.Donnees(e, h10, bce if bce is not None else h10.iloc[:0], taux2.sort_index(), bri, prov)
     instantane.ecrire(d)

@@ -222,108 +222,21 @@ def usd_philly():
 
 
 # --- Zone euro ------------------------------------------------------------------
-def _nombre(texte: str) -> float | None:
-    """« up by 0.3% », « -0.2% », « stable » -> nombre signé."""
-    m = re.search(r"(stable|unchanged|(?:up|down|rose|fell|increased?|decreased?|grew|rises?|falls?|declined?|contracted)"
-                  r"(?: again)?(?: to| by| of)?\s*(?:an estimated )?([+\-–]?\d+[.,]\d+)\s?%|([+\-–]\s?\d+[.,]\d+)\s?%)", texte, re.I)
-    if not m:
-        return None
-    if m.group(1).lower() in ("stable", "unchanged"):
-        return 0.0
-    brut = (m.group(2) or m.group(3)).replace(",", ".").replace("–", "-").replace(" ", "")
-    v = float(brut)
-    if re.match(r"(down|fell|decreas|fall|declin|contract)", m.group(1), re.I):
-        v = -abs(v)
-    return v
-
-
-def _eurostat():
-    d = eurostat.communiques().copy()
-    code = d["lien"].str.extract(r"code=\d+-(\d{2})(\d{2})(\d{4})-")
-    jour = pd.to_datetime(code[2] + code[1] + code[0], format="%Y%m%d", errors="coerce")
-    jour = jour.fillna(d["publie"].dt.tz_convert("Europe/Luxembourg").dt.tz_localize(None).dt.normalize())
-    d["jour"] = jour
-    d["quand"] = [_utc(j, "11:00", "Europe/Luxembourg") for j in jour]
-    return d[d["jour"] >= "2001-01-01"]
-
-
-def _zone_euro(texte: str) -> str:
-    """Partie du titre qui concerne la zone euro."""
-    return re.split(r"(?:,| and)\s+(?:by |up |down |stable |unchanged )?[^,]*?(?:in|for)?\s*(?:the )?\bEU\d*\b", texte)[0]
-
-
-def _serie_eurostat(lignes, q_valeur="premiere"):
-    d = pd.DataFrame(lignes, columns=["periode", "publie", "valeur"]).sort_values("publie")
-    d = d.drop_duplicates("periode", keep="first").set_index("periode").sort_index()
-    d["precedent"] = d["valeur"].shift(1)
-    d["q_date"], d["q_valeur"] = "exacte", q_valeur
+def zone_euro(code: str, acquis: pd.DataFrame) -> pd.DataFrame:
+    """L'historique gardé tel quel, complété par les annonces plus récentes. Une première publication n'est jamais remplacée."""
+    d = acquis.assign(periode=pd.PeriodIndex(acquis["periode"], freq="Q" if code == "EUR.pib" else "M")).set_index("periode").sort_index()
+    neuf = eurostat.nouveautes(code, d["publie"].max(), d["q_valeur"].to_dict())
+    for p, quand, valeur, qualite in neuf:
+        d.loc[p, ["publie", "valeur", "q_date", "q_valeur"]] = [quand, valeur, "exacte", qualite]
+    d = d.sort_index()
+    for p in {x for n in neuf for x in (n[0], n[0] + 1)} & set(d.index):
+        d.loc[p, "precedent"] = d["valeur"].get(p - 1, np.nan)
+    if code == "EUR.cpi":
+        # saison et mois sortant : indice brut, qui passe de l'estimation rapide au chiffre complet après quinze jours
+        mm = 100 * enq.ipch_zone_euro().pct_change()
+        for p in {*d.index[-2:], *(n[0] for n in neuf)}:
+            d.loc[p, ["mois", "sortant"]] = [mm.get(p, np.nan), mm.get(p - 12, np.nan)]
     return d
-
-
-def eur_cpi():
-    d = _eurostat()
-    lignes = []
-    for r in d.itertuples():
-        rapide = re.search(r"flash estimate|is expected to be", r.resume) or re.search(
-            r"(zone|area) (annual )?inflation (is )?(estimated|expected)", r.titre, re.I) or (
-            # fin 2025, le résumé parle d'autre chose ; seul le titre distingue l'estimation rapide
-            pd.Timestamp("2025-12-01") <= r.jour <= pd.Timestamp("2026-03-10")
-            and r.titre.startswith("Euro area annual inflation"))
-        if not rapide or not re.search(r"inflation", r.titre, re.I) or re.search(r"GDP", r.titre):
-            continue
-        m = re.search(r"(?:expected to be|estimated (?:at|to be)|to be|(?:up|down) to|stable at|unchanged at|at)\s*(-?\d+\.\d)\s?%",
-                      r.titre + " | " + r.resume)
-        if m:
-            lignes.append((pd.Period(r.jour - pd.Timedelta(days=10), "M"), r.quand, float(m.group(1))))
-    e = _serie_eurostat(lignes)
-    # saison et mois sortant : indice brut, connu jusqu'au mois précédent au moment de l'estimation rapide
-    mm = 100 * enq.ipch_zone_euro().pct_change()
-    e["mois"] = mm.reindex(e.index)
-    e["sortant"] = mm.reindex(e.index - 12).values
-    return e
-
-
-def eur_chomage():
-    d = _eurostat()
-    d = d[d["titre"].str.contains(r"unemployment", case=False)
-          & d["titre"].str.contains(r"euro[- ]?(?:zone|area)", case=False)
-          & ~d["titre"].str.contains(r"regional|youth|long-term|education", case=False)]
-    lignes = []
-    for r in d.itertuples():
-        m = re.search(r"(\d+\.\d)\s?%", r.titre)
-        if m:
-            lignes.append((pd.Period(r.jour + pd.Timedelta(days=5), "M") - 2, r.quand, float(m.group(1))))
-    return _serie_eurostat(lignes)
-
-
-def _eur_activite(motif, exclure, periode):
-    d = _eurostat()
-    d = d[d["titre"].str.contains(motif, case=False) & d["titre"].str.contains(r"euro[- ]?(?:zone|area)", case=False)
-          & ~d["titre"].str.contains(exclure, case=False)]
-    lignes = []
-    for r in d.itertuples():
-        titre = r.titre
-        i = re.search(r"euro[- ]?(?:zone|area)", titre, re.I)
-        debut = titre[:i.end()]
-        # « up by 0.4% in the euro area » (nombre avant) ou « Euro-zone GDP up by 0.1% » (nombre après)
-        v = _nombre(debut) if _nombre(debut) is not None else _nombre(titre[i.end():])
-        if v is not None:
-            lignes.append((periode(r.jour), r.quand, v))
-    return _serie_eurostat(lignes)
-
-
-def eur_pib():
-    return _eur_activite(r"\bGDP\b", r"deficit|debt|per capita|capita|G20|expenditure|R&D|of GDP|households|social|tax|regional|trade in",
-                         # avant 2003, une troisième estimation paraissait dix jours après le trimestre suivant
-                         lambda j: pd.Period(j - pd.Timedelta(days=25), "Q") - 1)
-
-
-def eur_production():
-    return _eur_activite(r"industrial production", r"producer price|construction", lambda j: pd.Period(j, "M") - 2)
-
-
-def eur_ventes():
-    return _eur_activite(r"retail trade", r"e-commerce|annual", lambda j: pd.Period(j + pd.Timedelta(days=2), "M") - 2)
 
 
 # --- Enquêtes à date plafond ----------------------------------------------------
@@ -484,8 +397,7 @@ def _taux_bce_significatif(taux: pd.DataFrame) -> pd.Series:
 FABRIQUE = {
     "USD.cpi": usd_cpi, "USD.nfp": usd_nfp, "USD.chomage": usd_chomage, "USD.pib": usd_pib,
     "USD.production": usd_production, "USD.philly": usd_philly,
-    "EUR.cpi": eur_cpi, "EUR.chomage": eur_chomage, "EUR.pib": eur_pib, "EUR.production": eur_production,
-    "EUR.ventes": eur_ventes, "EUR.confiance": lambda: _enquete(enq.confiance_menages("EUR"), 1),
+    "EUR.confiance": lambda: _enquete(enq.confiance_menages("EUR"), 1),
     "GBP.cpi": gbp_cpi, "GBP.chomage": gbp_chomage, "GBP.pib": gbp_pib,
     "GBP.confiance": lambda: _enquete(enq.confiance_menages("GBP"), 1),
     "JPY.cpi": jpy_cpi, "JPY.chomage": lambda: _ocde("JPY", "UNEMP", "M", "niveau", delai_max=37),
@@ -507,7 +419,10 @@ FABRIQUE = {
 }
 
 
-def construire(code: str, taux: pd.DataFrame, taux2: dict[str, pd.DataFrame]) -> pd.DataFrame:
+def construire(code: str, taux: pd.DataFrame, taux2: dict[str, pd.DataFrame], acquis: pd.DataFrame | None = None) -> pd.DataFrame:
+    """Toutes les annonces d'une série. « acquis » : celles déjà connues, seul historique des séries d'Eurostat."""
     ind = INDICATEURS[code]
+    if code in eurostat.SERIES:
+        return _finir(code, zone_euro(code, acquis))
     d = decisions(ind.devise, taux, taux2.get(ind.devise)) if ind.categorie == "taux" else FABRIQUE[code]()
     return _finir(code, d)

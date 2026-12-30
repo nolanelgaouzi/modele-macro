@@ -20,12 +20,12 @@
       barres: [barre("Fed, jour même", h[0], "#c9921a"), barre("Fed, lendemain", h[1], "#c9921a"), barre("BCE, jour même", b[0], "#5f86f0"), barre("BCE, lendemain", b[1], "#5f86f0")] });
   }
   function qualite() {
-    var u = 0, tot = 0, ex = 0;
-    C.annonces.forEach(function (a) { tot++; if (a.qDate === 0) ex++; if (a.qValeur === 2) u++; });
+    var u = 0, tot = 0, ex = 0, revus = {};
+    C.annonces.forEach(function (a) { tot++; if (a.qDate === 0) ex++; if (a.qValeur === 2) { u++; revus[a.ind.code] = (revus[a.ind.code] || 0) + 1; } });
     var lignes = R.indicateurs.map(function (i) {
       var q = K.qualite[i.code];
       if (!q) return null;
-      var v = q.premieres > .9 ? ["sur", "première publication"] : q.nonRevisees > .9 ? ["", "jamais révisé"] : q.premieres + q.nonRevisees > .5 ? ["", "surtout première"] : ["moyen", "version actuelle"];
+      var v = q.premieres > .9 ? revus[i.code] ? ["", "première publication, sauf " + revus[i.code]] : ["sur", "première publication"] : q.nonRevisees > .9 ? ["", "jamais révisé"] : q.premieres + q.nonRevisees > .5 ? ["", "surtout première"] : ["moyen", "version actuelle"];
       var d = q.exactes > .8 ? ["sur", "exacte"] : q.exactes + q.calculees > .5 ? ["", "exacte ou calculée"] : q.exactes > .1 ? ["moyen", "exacte à " + O.n(100 * q.exactes, 0) + " %"] : ["moyen", "date plafond"];
       return { c: [O.h("span", { class: "sigle" }, i.devise), i.nom, O.h("a", { href: i.lien, target: "_blank", rel: "noreferrer" }, i.source), O.h("span", { class: "puce " + v[0] }, v[1]), O.h("span", { class: "puce " + d[0] }, d[1]), q.institution > .05 ? "institution à " + O.n(100 * q.institution, 0) + " %" : "modèle", q.debut ? q.debut.slice(0, 4) : "–", O.n(q.notees, 0), O.jour(O.iso(q.dernierePublication))] };
     }).filter(Boolean);

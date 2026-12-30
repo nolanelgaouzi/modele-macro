@@ -33,6 +33,12 @@ global.sessionStorage = { getItem: () => null, setItem: (k) => appels.push("stoc
 global.fetch = (u, o) => { appels.push((o && o.method || "GET") + " " + u); return agenda && u === "api/agenda" ? Promise.resolve({ ok: true, json: () => Promise.resolve(JSON.parse(agenda)) }) : new Promise(() => {}); };
 for (const f of fs.readdirSync(path.join(app, "donnees")).filter(x => /^\w+\.js$/.test(x))) (0, eval)(fs.readFileSync(path.join(app, "donnees", f), "utf8"));
 for (const f of ["calculs", "calculs_idees", "outils", "graphes", "page_idees"]) (0, eval)(fs.readFileSync(path.join(app, "js", f + ".js"), "utf8"));
+if (adresse === "methode") {  // seulement le texte de l'écran « Comment ça marche »
+  (0, eval)(fs.readFileSync(path.join(app, "js", "page_methode.js"), "utf8"));
+  PAGES.methode.rendre(racine, []);
+  console.log(JSON.stringify({ texte: racine.textContent }));
+  process.exit();
+}
 PAGES.idees.rendre(racine, adresse.split("/").filter(Boolean));
 const classe = c => racine.tous(x => (x.attributs.class || "").split(" ").includes(c));
 const bouton = classe("principal")[0];

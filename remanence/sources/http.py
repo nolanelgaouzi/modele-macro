@@ -69,8 +69,11 @@ def chemin_cache(url: str) -> Path:
 
 
 def telecharger(url: str, validite: float = JOUR, essais: int = 3, delai: int = 90,
-                accepter_404: bool = False, entetes: dict | None = None) -> bytes:
-    """Renvoie le contenu de l'URL, depuis le cache s'il a moins de `validite` secondes."""
+                accepter_404: bool = False, entetes: dict | None = None, suivre: bool = True) -> bytes:
+    """Renvoie le contenu de l'URL, depuis le cache s'il a moins de `validite` secondes.
+
+    Avec suivre=False, un renvoi vers une autre adresse n'est pas suivi : il compte comme une page absente.
+    """
     fichier = chemin_cache(url)
     if fichier.exists() and time.time() - fichier.stat().st_mtime < validite:
         return fichier.read_bytes()
@@ -79,7 +82,7 @@ def telecharger(url: str, validite: float = JOUR, essais: int = 3, delai: int = 
     for essai in range(essais):
         _attendre(hote)
         try:
-            rep = _obtenir_session().get(url, timeout=delai, headers=entetes)
+            rep = _obtenir_session().get(url, timeout=delai, headers=entetes, allow_redirects=suivre)
         except requests.RequestException as exc:
             erreur = type(exc).__name__
             time.sleep(2 * (essai + 1))
@@ -92,7 +95,7 @@ def telecharger(url: str, validite: float = JOUR, essais: int = 3, delai: int = 
             journal.append({"url": url, "octets": len(rep.content)})
             return rep.content
         erreur = f"HTTP {rep.status_code}"
-        if rep.status_code == 404 and accepter_404:
+        if accepter_404 and (rep.status_code == 404 or rep.is_redirect):
             fichier.parent.mkdir(parents=True, exist_ok=True)
             fichier.write_bytes(b"")
             return b""
