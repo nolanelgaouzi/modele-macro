@@ -13,6 +13,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pandas as pd
 
+from . import taux_officiels
 from .chemins import AGENDA
 from .fichiers import ecrire_texte
 from .sources import http
@@ -21,6 +22,7 @@ from .sources.decisions import HEURES
 
 NY, LUX, LONDRES = "America/New_York", "Europe/Luxembourg", "Europe/London"
 FRAIS = 12 * 3600
+FRAIS_TAUX = 3600  # un jour de décision, douze heures seraient trop longues
 
 
 def _mois(nom: str) -> int:
@@ -214,7 +216,9 @@ def relever(dire=print, maintenant: pd.Timestamp | None = None) -> dict:
     with ThreadPoolExecutor(6) as ex:
         if not sum(ex.map(un, CALENDRIERS)):
             raise RuntimeError("aucun calendrier officiel ne répond, vérifiez la connexion Internet")
-    a = {"releve": f"{maintenant:%Y-%m-%dT%H:%M:%SZ}", "dates": dict(sorted(dates.items()))}
+    taux = taux_officiels.relever(lire().get("taux", {}), FRAIS_TAUX, dire, maintenant)
+    a = {"releve": f"{maintenant:%Y-%m-%dT%H:%M:%SZ}", "dates": dict(sorted(dates.items())), "taux": taux}
     ecrire_texte(AGENDA, json.dumps(a, ensure_ascii=False, indent=1))
     dire(f"  Prochaines annonces : {len(dates)} indicateurs ont une date officielle")
+    dire(f"  Taux directeurs : {len(taux)} banques centrales lues")
     return a

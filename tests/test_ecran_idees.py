@@ -13,8 +13,8 @@ ICI = Path(__file__).resolve().parent
 pytestmark = pytest.mark.skipif(not shutil.which("node"), reason="Node n'est pas installé")
 
 
-def afficher(app, protocole="http:", adresse="EURUSD/baisse/20"):
-    r = subprocess.run(["node", str(ICI / "verifier_ecran_idees.js"), str(app), protocole, adresse], capture_output=True, text=True, encoding="utf-8", timeout=60)
+def afficher(app, protocole="http:", adresse="EURUSD/baisse/20", agenda=None):
+    r = subprocess.run(["node", str(ICI / "verifier_ecran_idees.js"), str(app), protocole, adresse] + ([json.dumps(agenda)] if agenda else []), capture_output=True, text=True, encoding="utf-8", timeout=60)
     assert r.returncode == 0, r.stderr
     return {k: v.replace("\u00a0", " ").replace("\u202f", " ") if isinstance(v, str) else v for k, v in json.loads(r.stdout).items()}
 
@@ -45,6 +45,36 @@ def test_le_rappel_vient_des_calculs(ecran, tmp_path):
     f = app / "donnees" / "essai.js"
     f.write_text(f.read_text(encoding="utf-8") + "\nDONNEES.essai.mesures.macro.verification.rendement=0.031;", encoding="utf-8")
     assert "le modèle gagne 3,1 % par an" in afficher(app)["rappel"]
+
+
+@pytest.fixture(scope="module")
+def decembre(tmp_path_factory):
+    """La situation de la fin décembre 2026 : la BRI s'arrête au 15, la BCE a décidé le 17 et la Banque du Japon le 18."""
+    app = shutil.copytree(APPLICATION, tmp_path_factory.mktemp("decembre") / "app")
+    f = app / "donnees" / "zz_decembre.js"  # lu après les autres
+    f.write_text("""var j = function (d) { return Date.parse(d) / 864e5; }, D = DONNEES, i = D.reglages.indicateurs.findIndex(function (x) { return x.code === "EUR.taux"; });
+Object.assign(D.prix.directeurs, { EUR: [[j("2026-09-16"), 2.5]], USD: [[j("2026-12-10"), 4.125]], JPY: [[j("2026-09-24"), 1.25]] });
+D.controle.sources.prix.taux_directeurs = { derniere: "2026-12-15" };
+var garde = D.evenements.ind.map(function (x, k) { return D.reglages.indicateurs[x].categorie === "taux" && D.evenements.periode[k] > "2026-12-15" ? null : k; });
+D.evenements.valeur = D.evenements.valeur.map(function (v, k) { return garde[k] === null ? null : v; });
+[["ind", i], ["periode", "2026-12-17"], ["valeur", .25], ["precedent", 2.5]].forEach(function (x) { D.evenements[x[0]] = D.evenements[x[0]].concat([x[1]]); });
+""", encoding="utf-8")
+    return app
+
+
+def test_les_taux_affiches_ont_leur_date(decembre):
+    t = afficher(decembre)["texte"]
+    assert "EUR 2,75 % depuis le 23 déc. 2026, USD 4,13 % depuis le 10 déc. 2026" in t and "−1,38 pt" in t and "2,50 %" not in t
+    assert "EUR : BRI jusqu'au 15 déc. 2026, puis décision du 17 déc. 2026, en vigueur 6 jours plus tard, le délai habituel." in t
+    assert "USD : BRI jusqu'au 15 déc. 2026, une décision plus récente peut manquer." in t
+
+
+def test_les_taux_lus_chez_les_banques_centrales_completent_l_ecran(decembre):
+    yen = {"banque": "Banque du Japon", "lien": "https://www.boj.or.jp/", "releve": "2026-12-30T12:00:00Z", "changements": [["2026-09-24", 1.25], ["2026-12-21", 1.5]]}
+    avant = afficher(decembre, adresse="USDJPY/hausse/20")["texte"]
+    apres = afficher(decembre, adresse="USDJPY/hausse/20", agenda={"releve": yen["releve"], "dates": {}, "taux": {"JPY": yen}})["texte"]
+    assert "JPY 1,25 % depuis le 24 sept. 2026" in avant and "JPY : BRI jusqu'au 15 déc. 2026, une décision plus récente peut manquer." in avant
+    assert "JPY 1,50 % depuis le 21 déc. 2026" in apres and "JPY : Banque du Japon, lu le 30 déc. 2026." in apres and "+2,63 pt" in apres
 
 
 def test_sans_calendrier_les_dates_sont_dites_inconnues(ecran):

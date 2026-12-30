@@ -170,10 +170,16 @@ ZONES_BRI = {"US": "USD", "XM": "EUR", "GB": "GBP", "JP": "JPY",
 
 
 def taux_directeurs() -> pd.DataFrame:
-    """Taux directeurs quotidiens (Banque des règlements internationaux)."""
+    """Taux directeurs quotidiens (Banque des règlements internationaux).
+
+    Toutes les devises ne s'arrêtent pas le même jour : la dernière date de chacune est notée dans attrs["fins"].
+    """
     brut = http.texte("https://stats.bis.org/api/v1/data/WS_CBPOL/D." + "+".join(ZONES_BRI)
                       + "/all?format=csv&startPeriod=1999-01-01&detail=dataonly",
                       validite=12 * 3600, delai=180)
     d = pd.read_csv(io.StringIO(brut))
     d = d.assign(devise=d["REF_AREA"].map(ZONES_BRI), date=pd.to_datetime(d["TIME_PERIOD"]))
-    return d.pivot_table(index="date", columns="devise", values="OBS_VALUE").sort_index().ffill()
+    brut = d.pivot_table(index="date", columns="devise", values="OBS_VALUE").sort_index()
+    t = brut.ffill()
+    t.attrs["fins"] = {c: str(brut[c].last_valid_index().date()) for c in brut}
+    return t

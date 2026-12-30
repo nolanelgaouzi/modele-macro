@@ -1,7 +1,7 @@
 // Appelé par test_ecran_idees.py et test_demo.py : affiche l'écran « Préparer une idée » dans une page réduite au
-// strict nécessaire, et renvoie son texte. node verifier_ecran_idees.js <dossier de l'application> <protocole> [adresse]
+// strict nécessaire, et renvoie son texte. node verifier_ecran_idees.js <dossier de l'application> <protocole> [adresse] [réponse du serveur pour les dates et les taux]
 const fs = require("fs"), path = require("path");
-const [app, protocole, adresse = ""] = process.argv.slice(2);
+const [app, protocole, adresse = "", agenda] = process.argv.slice(2);
 class Node {
   constructor(nom) { this.nom = nom; this.children = []; this.style = {}; this.dataset = {}; this.attributs = {}; this.ecoute = {}; this.t = null; this.value = ""; }
   get firstChild() { return this.children[0] || null; }
@@ -30,13 +30,13 @@ global.document = { createElement: n => new Node(n), createElementNS: (_, n) => 
 global.ResizeObserver = class { observe() {} disconnect() {} };
 global.requestAnimationFrame = f => f();
 global.sessionStorage = { getItem: () => null, setItem: (k) => appels.push("stockage " + k) };
-global.fetch = (u, o) => { appels.push((o && o.method || "GET") + " " + u); return new Promise(() => {}); };
+global.fetch = (u, o) => { appels.push((o && o.method || "GET") + " " + u); return agenda && u === "api/agenda" ? Promise.resolve({ ok: true, json: () => Promise.resolve(JSON.parse(agenda)) }) : new Promise(() => {}); };
 for (const f of fs.readdirSync(path.join(app, "donnees")).filter(x => /^\w+\.js$/.test(x))) (0, eval)(fs.readFileSync(path.join(app, "donnees", f), "utf8"));
 for (const f of ["calculs", "calculs_idees", "outils", "graphes", "page_idees"]) (0, eval)(fs.readFileSync(path.join(app, "js", f + ".js"), "utf8"));
 PAGES.idees.rendre(racine, adresse.split("/").filter(Boolean));
 const classe = c => racine.tous(x => (x.attributs.class || "").split(" ").includes(c));
 const bouton = classe("principal")[0];
 (bouton.ecoute.click || []).forEach(f => { if (!bouton.disabled) f({}); });
-console.log(JSON.stringify({ texte: racine.textContent, appels, rappel: classe("rappel")[0].textContent, bouton: { texte: bouton.textContent, inactif: !!bouton.disabled },
+setTimeout(() => console.log(JSON.stringify({ texte: racine.textContent, appels, rappel: classe("rappel")[0].textContent, bouton: { texte: bouton.textContent, inactif: !!bouton.disabled },
   fiches: classe("idee").map(x => x.textContent), exemples: classe("exemple").map(x => x.textContent), titres: racine.tous(x => x.nom === "h2").map(x => x.textContent),
-  comptes: classe("comptes")[0].textContent }));
+  comptes: classe("comptes")[0].textContent })), agenda ? 30 : 0);

@@ -20,23 +20,59 @@
   I.cours = function (p, i) { return dollars(base(p), i) / dollars(cotee(p), i); };
   I.decimales = function (p) { return cotee(p) === "JPY" ? 2 : 4; };
 
-  /* Taux directeur connu la veille du jour j, en %. */
-  I.taux = function (d, j) {
-    var t = P.directeurs[d], v = null;
-    for (var i = 0; i < t.length && t[i][0] < j; i++) v = t[i][1];
-    return v;
+  /* --- taux directeurs ---
+     La BRI publie les siens avec une à deux semaines de retard. Sur les jours qu'elle couvre, elle seule compte. Après sa
+     dernière date, on ajoute les décisions déjà connues : le niveau et la date d'effet lus chez la banque centrale, sinon la
+     décision présente dans nos annonces. On ajoute un niveau, jamais une variation : une hausse ne peut pas compter deux fois. */
+  var bri = D.controle ? D.controle.sources.prix.taux_directeurs || {} : {}, officiels = {}, suites = {};
+  /* Jours entre la décision et son effet quand la banque centrale ne l'a pas donné : le délai constaté dans la BRI depuis 2020. */
+  I.DELAIS = { EUR: 6, GBP: 0, USD: 1, JPY: 1, CHF: 1, CAD: 1, AUD: 1, NZD: 1 };
+  I.aujourdhui = function () { return Math.floor(Date.now() / 864e5); };
+  function jourDe(iso) { return Date.parse(iso.slice(0, 10)) / 864e5; }
+  I.effet = function (d, jour) { var j = jour + I.DELAIS[d]; while ((j + 4) % 7 === 0 || (j + 4) % 7 === 6) j++; return j; };
+  I.noterOfficiels = function (o) { officiels = o || {}; suites = {}; };
+  function decisions(d) {
+    var E = D.evenements, l = [];
+    for (var k = 0; k < E.ind.length; k++) if (R.indicateurs[E.ind[k]].code === d + ".taux" && E.valeur[k] !== null && E.precedent[k] !== null)
+      l.push({ decision: jourDe(E.periode[k]), effet: I.effet(d, jourDe(E.periode[k])), niveau: Math.round(1e4 * (E.precedent[k] + E.valeur[k])) / 1e4 });
+    return l.sort(function (a, b) { return a.decision - b.decision; });
+  }
+  /* Tous les niveaux d'une devise, dans l'ordre, avec leur origine : bri, banque (centrale) ou annonce. */
+  I.suite = function (d) {
+    if (suites[d]) return suites[d];
+    var points = P.directeurs[d].map(function (x) { return { jour: x[0], niveau: x[1], origine: "bri" }; });
+    var fin = bri.fins && bri.fins[d] || bri.derniere, s = suites[d] = { points: points, fin: fin ? jourDe(fin) : null, banque: null, decision: null };
+    if (s.fin === null) return s;
+    function dernier() { return points[points.length - 1]; }
+    function ajouter(jour, niveau, origine) { if (jour > s.fin && jour > dernier().jour && Math.abs(niveau - dernier().niveau) > 1e-6) { points.push({ jour: jour, niveau: niveau, origine: origine }); return true; } return false; }
+    var o = officiels[d], l = o ? o.changements.map(function (c) { return { jour: jourDe(c[0]), niveau: c[1] }; }) : [], avant = l.filter(function (c) { return c.jour <= s.fin; }).pop();
+    /* Le relevé officiel doit retomber sur la BRI à sa dernière date, sinon il est mal lu ou mesure autre chose. */
+    if (avant && Math.abs(avant.niveau - dernier().niveau) < .005) { s.banque = o; l.forEach(function (c) { ajouter(c.jour, c.niveau, "banque"); }); }
+    decisions(d).forEach(function (x) {
+      if (x.effet <= s.fin || s.banque && l.some(function (c) { return c.jour >= x.decision; })) return;
+      s.decision = { jour: x.decision, effet: x.effet, change: ajouter(x.effet, x.niveau, "annonce") };
+    });
+    return s;
   };
+  /* Le taux en vigueur le jour j, depuis quand, et le prochain s'il est déjà décidé. */
+  I.tauxAu = function (d, j) {
+    var p = I.suite(d).points, i = -1;
+    while (i + 1 < p.length && p[i + 1].jour <= j) i++;
+    return i < 0 ? null : { niveau: p[i].niveau, depuis: p[i].jour, suivant: p[i + 1] ? { jour: p[i + 1].jour, niveau: p[i + 1].niveau } : null };
+  };
+  /* Taux directeur connu la veille du jour j, en %, comme dans le test sur le passé. */
+  I.taux = function (d, j) { var t = I.tauxAu(d, j - 1); return t && t.niveau; };
 
   /* --- ce que disent les données --- */
   I.classer = function (x, seuil) { return x === null || !isFinite(x) ? null : Math.abs(x) < seuil ? 0 : x > 0 ? 1 : -1; };
-  /* Lecture au cours i (le dernier par défaut), avec le score connu ce jour-là. avis : 1 dans le sens de l'idée, -1 contre, 0 neutre. */
+  /* Lecture au cours i, avec le score connu ce jour-là ; par défaut le dernier cours, et les taux en vigueur aujourd'hui. avis : 1 dans le sens de l'idée, -1 contre, 0 neutre. */
   I.lecture = function (p, sens, i) {
-    var s = C.dernier;
+    var s = C.dernier, j = i === undefined ? Math.max(X[I.dernier], I.aujourdhui()) : X[i];
     if (i === undefined) i = I.dernier; else while (s > 0 && D.scores.jours[s] > X[i]) s--;
-    var tA = I.taux(base(p), X[i] + 1), tB = I.taux(cotee(p), X[i] + 1), score = C.scorePaire(p, s), ecart = tA === null || tB === null ? null : tA - tB;
+    var tA = I.tauxAu(base(p), j), tB = I.tauxAu(cotee(p), j), score = C.scorePaire(p, s), ecart = tA === null || tB === null ? null : tA.niveau - tB.niveau;
     var tendance = i < I.SEANCES_MOIS ? null : I.cours(p, i) / I.cours(p, i - I.SEANCES_MOIS) - 1;
     function ligne(x, seuil) { var c = I.classer(x, seuil); return { valeur: x, avis: c === null ? null : c * sens + 0 }; }
-    return { score: ligne(score, I.SEUILS.score), tendance: ligne(tendance, I.SEUILS.tendance), ecart: ligne(ecart, I.SEUILS.ecart), tauxA: tA, tauxB: tB, modele: score === null ? 0 : Math.sign(score) };
+    return { score: ligne(score, I.SEUILS.score), tendance: ligne(tendance, I.SEUILS.tendance), ecart: ligne(ecart, I.SEUILS.ecart), taux: [tA, tB], modele: score === null ? 0 : Math.sign(score) };
   };
 
   /* --- risque --- */
@@ -78,10 +114,11 @@
   };
   /* Ce qui est figé à l'enregistrement. */
   I.figer = function (o) {
-    var r = I.risque(o), l = I.lecture(o.paire, o.sens, o.i);
+    var r = I.risque(o), l = I.lecture(o.paire, o.sens, o.i), a = l.taux[0] || {}, b = l.taux[1] || {};
     return { paire: o.paire, sens: o.sens, horizon: o.horizon, pourquoi: o.pourquoi, tort: o.tort, modele: l.modele, capital: o.capital, perteAcceptee: o.perte, marge: o.marge,
       margeProposee: I.margeProposee(o.paire, o.horizon, o.i), montant: r.montant, pertePrevue: r.pertePrevue, pirePerte: r.pirePerte, coursReference: r.reference, coursSortie: r.sortie,
-      jourReference: r.jourReference, score: l.score.valeur, tendance: l.tendance.valeur, ecartTaux: l.ecart.valeur };
+      jourReference: r.jourReference, score: l.score.valeur, tendance: l.tendance.valeur, ecartTaux: l.ecart.valeur,
+      tauxBase: a.niveau, tauxBaseDepuis: a.depuis, tauxCotee: b.niveau, tauxCoteeDepuis: b.depuis };
   };
 
   /* --- entrée, sortie --- */
@@ -111,7 +148,8 @@
     var p = idee.paire, portage = 0;
     for (var k = e + 1; k <= x; k++) portage += ((I.taux(base(p), X[k - 1]) || 0) - (I.taux(cotee(p), X[k - 1]) || 0)) / 100 * (X[k] - X[k - 1]) / 365;
     var change = idee.montant * gain(p, idee.sens, e, x), porte = idee.montant * idee.sens * portage, frais = 2 * I.frais(p, idee.montant);
-    return { entree: X[e], sortie: X[x], coursEntree: I.cours(p, e), coursFin: I.cours(p, x), seances: x - e, change: change, portage: porte, frais: frais, total: change + porte - frais };
+    return { entree: X[e], sortie: X[x], coursEntree: I.cours(p, e), coursFin: I.cours(p, x), seances: x - e, change: change, portage: porte, frais: frais, total: change + porte - frais,
+      taux: x > e ? [I.tauxAu(base(p), X[x - 1] - 1), I.tauxAu(cotee(p), X[x - 1] - 1)] : null };
   };
 
   /* --- bilan --- */

@@ -30,8 +30,10 @@ NOMBRES = {
     "montant": (0, 1e9), "pertePrevue": (0, 1e9), "pirePerte": (0, 1e9),
     "coursReference": (1e-6, 1e6), "coursSortie": (1e-6, 1e6), "jourReference": (0, 1e5),
     "score": (-100, 100), "tendance": (-1, 10), "ecartTaux": (-100, 100),
+    "tauxBase": (-10, 100), "tauxBaseDepuis": (0, 1e5), "tauxCotee": (-10, 100), "tauxCoteeDepuis": (0, 1e5),
 }
-FACULTATIFS = {"score", "tendance", "ecartTaux"}  # vides si la donnée manque ce jour-là
+TAUX = {"tauxBase", "tauxBaseDepuis", "tauxCotee", "tauxCoteeDepuis"}  # les deux taux de l'écart, et leur entrée en vigueur
+FACULTATIFS = {"score", "tendance", "ecartTaux"} | TAUX  # vides si la donnée manque ce jour-là
 
 
 class Refus(ValueError):
@@ -76,7 +78,7 @@ def verifier_idee(contenu) -> dict:
     i = {"paire": contenu["paire"], "sens": int(contenu["sens"]), "horizon": int(contenu["horizon"]), "modele": int(contenu["modele"]),
          "pourquoi": _texte(contenu.get("pourquoi"), "Pourquoi, en une phrase", 400),
          "tort": _texte(contenu.get("tort"), "Ce qui prouverait que j'ai tort", 400)}
-    i |= {n: _nombre(contenu, n) for n in NOMBRES}
+    i |= {n: _nombre(contenu, n) for n in NOMBRES if n in contenu or n not in TAUX}
 
     def proche(a, b):
         return abs(a - b) <= 1e-6 * max(1.0, abs(b))

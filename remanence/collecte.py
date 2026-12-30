@@ -83,6 +83,8 @@ def collecter(complet: bool = False, dire=print) -> instantane.Donnees:
         deux = {k: f.result() for k, f in deux.items()}
     if h10 is None or bri is None:
         raise RuntimeError("Les changes ou les taux directeurs sont indisponibles et aucune copie n'existe encore.")
+    if "fins" in bri.attrs:  # une copie gardée n'en a pas : les dates déjà notées restent les bonnes
+        prov["prix"]["taux_directeurs"]["fins"] = bri.attrs["fins"]
     taux2 = pd.DataFrame({k: v["2a"] for k, v in deux.items() if v is not None}).loc["1999":]
 
     dire("Annonces")
@@ -123,9 +125,12 @@ def collecter(complet: bool = False, dire=print) -> instantane.Donnees:
 def _taux_directeurs() -> pd.DataFrame:
     """BRI, sauf l'euro : taux de dépôt depuis octobre 2008, car c'est lui qui rémunère la position."""
     t = prix.taux_directeurs()
+    fins = t.attrs["fins"] | {"EUR": str(t.index[-1].date())}  # le taux de dépôt vient de la BCE, connu jusqu'au bout
     depot = enquetes.taux_depot_bce()
     t = t.rename(columns={"EUR": "EUR_refi"})
     t["EUR"] = t["EUR_refi"]
     apres = t.index >= "2008-10-15"
     t.loc[apres, "EUR"] = depot.reindex(t.index[apres]).values
-    return t.ffill()
+    t = t.ffill()
+    t.attrs["fins"] = fins
+    return t

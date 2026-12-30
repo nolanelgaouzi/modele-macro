@@ -40,6 +40,13 @@ def test_tout_est_fige_avec_la_date_et_relu_a_l_identique(j):
     assert Journal(j.dossier).lire() == [ligne], "un nouveau démarrage retrouve la même chose"
 
 
+def test_les_deux_taux_et_leur_date_sont_figes_avec_l_idee(j):
+    taux = {"tauxBase": 2.75, "tauxBaseDepuis": 20810, "tauxCotee": 4.125, "tauxCoteeDepuis": 20797}
+    assert j.enregistrer(IDEE | taux)[0]["contenu"] == IDEE | taux
+    with pytest.raises(Refus, match="tauxBase"):
+        j.enregistrer(IDEE | {"tauxBase": "2,75"})
+
+
 def test_une_idee_se_cloture_une_seule_fois_et_avec_un_commentaire(j):
     j.enregistrer(IDEE)
     with pytest.raises(Refus, match="obligatoire"):

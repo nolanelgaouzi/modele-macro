@@ -19,6 +19,15 @@
   var parisJour = new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
   function horodate(iso) { return parisJour.format(new Date(iso)).replace(/ à |, /, " à ").replace(":", " h ").replace(" à 0", " à "); }
 
+  /* Un taux, et depuis quand il est en vigueur. */
+  function tauxDit(d, t) { return !t ? d + " inconnu" : d + " " + O.n(t.niveau, 2) + " % depuis le " + O.jour(t.depuis) + (t.suivant ? " (puis " + O.n(t.suivant.niveau, 2) + " % le " + O.jour(t.suivant.jour) + ")" : ""); }
+  /* D'où il vient : la banque centrale, ou la BRI complétée par la décision connue. */
+  function origineTaux(d, i) {
+    var s = I.suite(d), x = s.decision, n = x && x.effet - x.jour;
+    if (s.banque) return [i ? " " : "", d + " : ", O.h("a", { href: s.banque.lien, target: "_blank", rel: "noreferrer" }, s.banque.banque), ", lu le " + O.jour(O.iso(s.banque.releve)) + "."];
+    return (i ? " " : "") + d + " : BRI" + (s.fin === null ? "" : " jusqu'au " + O.jour(s.fin)) + (!x ? ", une décision plus récente peut manquer." : ", puis décision du " + O.jour(x.jour) + (!x.change ? ", sans changement." : n ? ", en vigueur " + n + (n > 1 ? " jours" : " jour") + " plus tard, le délai habituel." : ", en vigueur le jour même, comme d'habitude."));
+  }
+
   /* Le rappel vient des calculs (ou, dans la démo, des résultats publiés de la version complète). Il n'est écrit nulle part. */
   function rappel() {
     var perd = O.demo ? /^\u2212/.test(publie) : essai.rendement < 0, v = O.demo ? publie.replace(/^\u2212/, "") : O.n(100 * Math.abs(essai.rendement), 1) + "\u00a0%";
@@ -174,7 +183,8 @@
       O.ajouter(lectures, [
         ligne("Score macro de la paire", L.score, I.SEUILS.score, O.signe(L.score.valeur, 2), "Ce qui reste des surprises économiques récentes : " + d[0] + " " + O.signe(C.score(d[0], C.dernier), 2) + ", " + d[1] + " " + O.signe(C.score(d[1], C.dernier), 2) + ". Neutre entre −0,5 et +0,5 : les deux devises sont trop proches."),
         ligne("Tendance du cours sur un mois", L.tendance, I.SEUILS.tendance, O.pct(L.tendance.valeur, 1), "Variation en 21 séances. Neutre en dessous de 1 % dans un sens ou dans l'autre."),
-        ligne("Écart de taux", L.ecart, I.SEUILS.ecart, O.signe(L.ecart.valeur, 2) + " pt", "Taux des banques centrales : " + d[0] + " " + O.n(L.tauxA, 2) + " %, " + d[1] + " " + O.n(L.tauxB, 2) + " %. À la " + SENS[o.sens] + ", cet écart est " + (gagne > 0 ? "gagné" : gagne < 0 ? "payé" : "nul") + (portage ? ", environ " + euro(Math.abs(portage), 0) + " sur " + o.horizon + " séances" : "") + ". Neutre en dessous de 0,25 point.")]);
+        ligne("Écart de taux", L.ecart, I.SEUILS.ecart, O.signe(L.ecart.valeur, 2) + " pt", "Taux des banques centrales : " + d.map(function (q, i) { return tauxDit(q, L.taux[i]); }).join(", ") + ". À la " + SENS[o.sens] + ", cet écart est " + (gagne > 0 ? "gagné" : gagne < 0 ? "payé" : "nul") + (portage ? ", environ " + euro(Math.abs(portage), 0) + " sur " + o.horizon + " séances" : "") + ". Neutre en dessous de 0,25 point."),
+        O.h("p", { class: "petit origine-taux" }, "Source des taux. ", d.map(origineTaux), d.some(function (q) { return !I.suite(q).banque; }) ? " BRI : Banque des règlements internationaux." : null)]);
       var top = C.contributions(d[0], C.dernier).map(function (k) { return { a: k.a, reste: k.reste }; }).concat(C.contributions(d[1], C.dernier).map(function (k) { return { a: k.a, reste: -k.reste }; }))
         .sort(function (u, v) { return Math.abs(v.reste) - Math.abs(u.reste); }).slice(0, 5);
       poids.textContent = "";
@@ -194,10 +204,10 @@
         var sources = {};
         devises(o.paire).forEach(function (q) { prochaines(agenda, q).forEach(function (i) { if (i.dates.length) sources[i.source] = i.lien; }); });
         var noms = Object.keys(sources), b = installee && O.h("button", { class: "lien-bouton", type: "button", onclick: function () {
-          b.disabled = true; b.textContent = "Lecture des calendriers…";
-          appeler("api/agenda", {}).then(function (a) { agenda = a; tout(); }, function (e) { b.disabled = false; b.textContent = "Réessayer"; mot.textContent = e.message; });
-        } }, agenda.releve ? "Relire les calendriers" : "Chercher les dates officielles"), mot = O.h("span", {});
-        O.ajouter(suite, O.h("p", { class: "petit" }, agenda.releve ? ["Heure de Paris. Dates lues le " + horodate(agenda.releve), noms.length ? [" chez : ", noms.map(function (n, i) { return [i ? ", " : "", O.h("a", { href: sources[n], target: "_blank", rel: "noreferrer" }, n)]; })] : "", ". Une date absente est une date qu'aucune source officielle lisible ne donne. "] : "Les dates viennent seulement des calendriers officiels. Elles n'ont pas encore été lues. ", b, " ", mot));
+          b.disabled = true; b.textContent = "Lecture en cours…";
+          appeler("api/agenda", {}).then(recevoir, function (e) { b.disabled = false; b.textContent = "Réessayer"; mot.textContent = e.message; });
+        } }, agenda.releve ? "Relire les dates et les taux" : "Chercher les dates et les taux officiels"), mot = O.h("span", {});
+        O.ajouter(suite, O.h("p", { class: "petit" }, agenda.releve ? ["Heure de Paris. Dates lues le " + horodate(agenda.releve), noms.length ? [" chez : ", noms.map(function (n, i) { return [i ? ", " : "", O.h("a", { href: sources[n], target: "_blank", rel: "noreferrer" }, n)]; })] : "", ". Une date absente est une date qu'aucune source officielle lisible ne donne. "] : "Les dates viennent seulement des calendriers officiels, et les taux récents des banques centrales. Ils n'ont pas encore été lus. ", b, " ", mot));
       }
     }
 
@@ -245,6 +255,15 @@
         return r.json().catch(function () { return {}; }).then(function (j) { if (r.ok) return j; var e = new Error(r.status === 404 ? "ancienne" : j.erreur || "Le serveur local a refusé la demande."); throw e; });
       }, function () { throw new Error("Le serveur local ne répond plus. Relancez « Lancer Remanence.bat »."); });
     }
+    /* Dates et taux officiels. Si un taux change, le journal est refait, sans perdre un commentaire en cours d'écriture. */
+    function recevoir(a) {
+      var avant = JSON.stringify(agenda.taux || {});
+      agenda = a; I.noterOfficiels(a.taux); tout();
+      if (!lignes || JSON.stringify(a.taux || {}) === avant) return;
+      var ecrits = [].map.call(contenu.querySelectorAll("details[open]"), function (f) { return [f.dataset.n, (f.querySelector("textarea") || {}).value]; });
+      journal();
+      ecrits.forEach(function (e) { var f = contenu.querySelector("details[data-n='" + e[0] + "']"), t = f && f.querySelector("textarea"); if (f) f.open = true; if (t) t.value = e[1]; });
+    }
     function etatDe(x) {
       var s = x.suivi;
       if (s.etat === "attente") return ["neutre", "en attente du premier cours"];
@@ -257,14 +276,15 @@
       var corps = O.h("div", { class: "corps" },
         O.h("dl", {}, O.h("dt", {}, "Pourquoi"), O.h("dd", {}, i.pourquoi), O.h("dt", {}, "Ce qui prouverait que j'ai tort"), O.h("dd", {}, i.tort), x.cloture ? [O.h("dt", {}, "Clôturée le " + horodate(x.cloture.date)), O.h("dd", {}, x.cloture.commentaire)] : null),
         O.h("div", {},
-          O.h("p", { class: "note" }, "Figé le " + horodate(x.date) + " : " + euro(i.montant) + ", sortie à " + O.n(i.coursSortie, dec) + ", perte prévue de " + euro(i.pertePrevue) + ". Score " + O.signe(i.score, 2) + ", tendance " + O.pct(i.tendance, 1) + ", écart de taux " + O.signe(i.ecartTaux, 2) + " pt. Direction du modèle : " + (i.modele ? SENS[i.modele] : "aucune") + "."),
+          O.h("p", { class: "note" }, "Figé le " + horodate(x.date) + " : " + euro(i.montant) + ", sortie à " + O.n(i.coursSortie, dec) + ", perte prévue de " + euro(i.pertePrevue) + ". Score " + O.signe(i.score, 2) + ", tendance " + O.pct(i.tendance, 1) + ", écart de taux " + O.signe(i.ecartTaux, 2) + " pt" + (i.tauxBaseDepuis && i.tauxCoteeDepuis ? " (" + devises(i.paire).map(function (q, k) { return tauxDit(q, k ? { niveau: i.tauxCotee, depuis: i.tauxCoteeDepuis } : { niveau: i.tauxBase, depuis: i.tauxBaseDepuis }); }).join(", ") + ")" : "") + ". Direction du modèle : " + (i.modele ? SENS[i.modele] : "aucune") + "."),
           chiffre ? O.h("p", { class: "note" }, "Entrée le " + O.jour(s.entree) + " à " + O.n(s.coursEntree, dec) + ", " + (s.etat === "encours" ? "dernier cours le " : "sortie le ") + O.jour(s.sortie) + " à " + O.n(s.coursFin, dec) + ".") : null,
           chiffre ? O.h("div", { class: "detail-resultat" }, [["Mouvement du cours", s.change], ["Écart de taux", s.portage], ["Frais", -s.frais], [s.etat === "encours" ? "Provisoire" : "Résultat", s.total]].map(function (q) { return O.h("span", {}, q[0] + " ", O.h("b", { class: O.classe(Math.round(100 * q[1])) }, euroSigne(q[1]))); })) : null,
+          s.taux ? O.h("p", { class: "petit" }, "Derniers taux comptés : " + devises(i.paire).map(function (q, k) { var t = s.taux[k]; return tauxDit(q, t && { niveau: t.niveau, depuis: t.depuis }); }).join(", ") + ".") : null,
           s.etat === "attente" ? O.h("p", { class: "note" }, "L'entrée se fera au premier relevé de midi à New York qui suit l'enregistrement. La Réserve fédérale publie ces cours une fois par semaine, en général le lundi : mettez à jour les données pour le voir arriver.") : null,
           s.etat === "annulee" ? O.h("p", { class: "note" }, s.motif === "deja" ? "Au premier cours publié après l'enregistrement, le cours de sortie était déjà dépassé. L'idée n'a pas été ouverte et ne compte pas dans le bilan." : "L'idée a été clôturée avant son premier cours. Elle n'a pas été ouverte et ne compte pas dans le bilan.") : null,
           s.motif === "sortie" ? O.h("p", { class: "note" }, "La sortie se fait au premier cours publié au-delà du cours de sortie, pas au cours de sortie lui-même.") : null,
           x.cloture || x.exemple ? null : formulaire(x)));
-      return O.h("details", { class: "idee" }, O.h("summary", {}, O.h("span", { class: "quoi" }, O.h("b", {}, i.paire + " à la " + SENS[i.sens]), O.h("span", { class: "petit" }, "nº " + x.n + ", " + O.jour(O.iso(x.date)) + ", " + i.horizon + " séances")), x.exemple ? O.h("span", { class: "puce exemple" }, "exemple") : null,
+      return O.h("details", { class: "idee", "data-n": x.n }, O.h("summary", {}, O.h("span", { class: "quoi" }, O.h("b", {}, i.paire + " à la " + SENS[i.sens]), O.h("span", { class: "petit" }, "nº " + x.n + ", " + O.jour(O.iso(x.date)) + ", " + i.horizon + " séances")), x.exemple ? O.h("span", { class: "puce exemple" }, "exemple") : null,
         O.h("span", { class: "etat-idee" }, e[1]), O.h("b", { class: "resultat " + (chiffre ? O.classe(Math.round(100 * s.total)) : "") }, chiffre ? euroSigne(s.total) : "–")), corps);
     }
     function formulaire(x) {
@@ -336,7 +356,7 @@
     tout(); journal();
     if (installee) {
       appeler("api/journal").then(function (j) { lignes = j.lignes; journal(); }, function (e) { panne = e.message; journal(); });
-      appeler("api/agenda").then(function (a) { agenda = a; tout(); }, function () { /* les dates restent « non connues » */ });
+      appeler("api/agenda").then(recevoir, function () { /* les dates restent « non connues » */ });
     }
   } };
 })();
